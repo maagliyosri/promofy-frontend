@@ -1,9 +1,11 @@
 
 import React, { useState, useEffect } from 'react';
 import Layout from '../components/Layout';
+import SmartWaitMode from '../components/SmartWaitMode';
 import { mockParkingSpots } from '../data/mockData';
 import { ParkingSpot } from '../types';
 import { MapPin, Filter, DollarSign, Clock, Shield, Zap } from 'lucide-react';
+import { useWaitlist } from '../contexts/WaitlistContext';
 
 const Map: React.FC = () => {
   const [spots, setSpots] = useState<ParkingSpot[]>(mockParkingSpots);
@@ -13,6 +15,8 @@ const Map: React.FC = () => {
     maxPrice: 50,
     features: [] as string[]
   });
+
+  const { joinWaitlist, leaveWaitlist, isOnWaitlist, getWaitlistEntry } = useWaitlist();
 
   const filteredSpots = spots.filter(spot => {
     if (filters.available && !spot.available) return false;
@@ -97,7 +101,7 @@ const Map: React.FC = () => {
                       ? 'bg-green-100 text-green-800' 
                       : 'bg-red-100 text-red-800'
                   }`}>
-                    {spot.available ? 'Available' : 'Occupied'}
+                    {spot.available ? 'Available' : 'Full'}
                   </span>
                 </div>
                 
@@ -122,17 +126,13 @@ const Map: React.FC = () => {
                   </div>
                 </div>
 
-                {spot.available && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleReserve(spot);
-                    }}
-                    className="w-full bg-gradient-to-r from-blue-500 to-teal-500 text-white py-2 px-4 rounded-lg font-medium hover:from-blue-600 hover:to-teal-600 transition-all"
-                  >
-                    Reserve Now
-                  </button>
-                )}
+                <SmartWaitMode
+                  parkingSpot={spot}
+                  onJoinWaitlist={joinWaitlist}
+                  onLeaveWaitlist={leaveWaitlist}
+                  isOnWaitlist={isOnWaitlist(spot.id)}
+                  waitlistEntry={getWaitlistEntry(spot.id)}
+                />
               </div>
             ))}
           </div>
@@ -154,17 +154,23 @@ const Map: React.FC = () => {
                 <div className="mt-6 bg-white rounded-lg p-4 shadow-lg max-w-sm mx-auto">
                   <h4 className="font-semibold text-gray-900 mb-2">{selectedSpot.title}</h4>
                   <p className="text-sm text-gray-600 mb-2">{selectedSpot.address}</p>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between mb-3">
                     <span className="text-green-600 font-semibold">${selectedSpot.price}/hour</span>
-                    {selectedSpot.available && (
-                      <button
-                        onClick={() => handleReserve(selectedSpot)}
-                        className="bg-blue-500 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-600 transition-colors"
-                      >
-                        Reserve
-                      </button>
-                    )}
+                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                      selectedSpot.available 
+                        ? 'bg-green-100 text-green-800' 
+                        : 'bg-red-100 text-red-800'
+                    }`}>
+                      {selectedSpot.available ? 'Available' : 'Full'}
+                    </span>
                   </div>
+                  <SmartWaitMode
+                    parkingSpot={selectedSpot}
+                    onJoinWaitlist={joinWaitlist}
+                    onLeaveWaitlist={leaveWaitlist}
+                    isOnWaitlist={isOnWaitlist(selectedSpot.id)}
+                    waitlistEntry={getWaitlistEntry(selectedSpot.id)}
+                  />
                 </div>
               )}
             </div>

@@ -18,6 +18,9 @@ export interface ParkingSpot {
   description: string;
   features: string[];
   images: string[];
+  totalSpots?: number;
+  availableSpots?: number;
+  averageBookingDuration?: number; // in minutes
 }
 
 export interface Reservation {
@@ -40,6 +43,16 @@ export interface BlockedVehicleReport {
   description: string;
   status: 'PENDING' | 'RESOLVED' | 'DISMISSED';
   createdAt: Date;
+}
+
+export interface WaitlistEntry {
+  id: string;
+  userId: string;
+  parkingSpotId: string;
+  email: string;
+  createdAt: Date;
+  estimatedWaitTime?: number; // in minutes
+  status: 'WAITING' | 'NOTIFIED' | 'CANCELLED';
 }
 
 export interface AuthContextType {

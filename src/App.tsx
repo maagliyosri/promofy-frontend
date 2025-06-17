@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
+import { WaitlistProvider } from "./contexts/WaitlistContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 // Pages
@@ -77,7 +78,9 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <AuthProvider>
-          <AppRoutes />
+          <WaitlistProvider>
+            <AppRoutes />
+          </WaitlistProvider>
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>
