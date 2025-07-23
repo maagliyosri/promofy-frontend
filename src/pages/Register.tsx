@@ -2,15 +2,13 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { User } from '../types';
 import Logo from '../components/Logo';
-import { Eye, EyeOff, Mail, Lock, UserCheck, User as UserIcon } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock, User as UserIcon } from 'lucide-react';
 
 const Register: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
-  const [role, setRole] = useState<User['role']>('USER');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const { register, loading } = useAuth();
@@ -21,7 +19,7 @@ const Register: React.FC = () => {
     setError('');
     
     try {
-      await register(email, password, name, role);
+      await register(email, password, name);
       navigate('/dashboard');
     } catch (err) {
       setError('Registration failed. Please try again.');
@@ -63,23 +61,6 @@ const Register: React.FC = () => {
             </div>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Role
-            </label>
-            <div className="relative">
-              <UserCheck className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
-              <select
-                value={role}
-                onChange={(e) => setRole(e.target.value as User['role'])}
-                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
-              >
-                <option value="USER">User</option>
-                <option value="OWNER">Parking Owner</option>
-                <option value="ADMIN">Administrator</option>
-              </select>
-            </div>
-          </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">

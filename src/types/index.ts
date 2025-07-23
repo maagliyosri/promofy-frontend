@@ -57,8 +57,8 @@ export interface WaitlistEntry {
 
 export interface AuthContextType {
   user: User | null;
-  login: (email: string, password: string, role: User['role']) => Promise<void>;
-  register: (email: string, password: string, name: string, role: User['role']) => Promise<void>;
+  login: (email: string, password: string) => Promise<void>;
+  register: (email: string, password: string, name: string) => Promise<void>;
   logout: () => void;
   loading: boolean;
 }

@@ -25,11 +25,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setLoading(false);
   }, []);
 
-  const login = async (email: string, password: string, role: User['role']) => {
+  const getUserRole = (email: string): User['role'] => {
+    if (email.startsWith('admin@') || email === 'admin@example.com') {
+      return 'ADMIN';
+    }
+    if (email.startsWith('owner@') || email === 'owner@example.com') {
+      return 'OWNER';
+    }
+    return 'USER';
+  };
+
+  const login = async (email: string, password: string) => {
     setLoading(true);
     // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 1000));
     
+    const role = getUserRole(email);
     const newUser: User = {
       id: Date.now().toString(),
       email,
@@ -43,11 +54,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setLoading(false);
   };
 
-  const register = async (email: string, password: string, name: string, role: User['role']) => {
+  const register = async (email: string, password: string, name: string) => {
     setLoading(true);
     // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 1000));
     
+    const role = getUserRole(email);
     const newUser: User = {
       id: Date.now().toString(),
       email,
