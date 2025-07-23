@@ -16,6 +16,9 @@ import Map from "./pages/Map";
 import Reservations from "./pages/Reservations";
 import Report from "./pages/Report";
 import NotFound from "./pages/NotFound";
+import AddParking from "./pages/AddParking";
+import ManageUsers from "./pages/ManageUsers";
+import AllParkings from "./pages/AllParkings";
 
 const queryClient = new QueryClient();
 
@@ -53,14 +56,44 @@ const AppRoutes = () => {
       } />
 
       {/* Owner Routes */}
-      <Route path="/owner/*" element={
+      <Route path="/owner/add-parking" element={
+        <ProtectedRoute allowedRoles={['OWNER', 'ADMIN']}>
+          <AddParking />
+        </ProtectedRoute>
+      } />
+      
+      <Route path="/owner/parkings" element={
+        <ProtectedRoute allowedRoles={['OWNER', 'ADMIN']}>
+          <Dashboard />
+        </ProtectedRoute>
+      } />
+      
+      <Route path="/owner/stats" element={
         <ProtectedRoute allowedRoles={['OWNER', 'ADMIN']}>
           <Dashboard />
         </ProtectedRoute>
       } />
 
       {/* Admin Routes */}
-      <Route path="/admin/*" element={
+      <Route path="/admin/users" element={
+        <ProtectedRoute allowedRoles={['ADMIN']}>
+          <ManageUsers />
+        </ProtectedRoute>
+      } />
+      
+      <Route path="/admin/parkings" element={
+        <ProtectedRoute allowedRoles={['ADMIN']}>
+          <AllParkings />
+        </ProtectedRoute>
+      } />
+      
+      <Route path="/admin/reports" element={
+        <ProtectedRoute allowedRoles={['ADMIN']}>
+          <Dashboard />
+        </ProtectedRoute>
+      } />
+      
+      <Route path="/admin/settings" element={
         <ProtectedRoute allowedRoles={['ADMIN']}>
           <Dashboard />
         </ProtectedRoute>

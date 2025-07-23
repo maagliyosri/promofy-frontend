@@ -1,11 +1,13 @@
 
 import React from 'react';
 import { useAuth } from '../contexts/AuthContext';
+import { useNavigate } from 'react-router-dom';
 import Layout from '../components/Layout';
 import { MapPin, Calendar, DollarSign, Car, Users, AlertTriangle } from 'lucide-react';
 
 const Dashboard: React.FC = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
 
   const getStatsForRole = () => {
     if (user?.role === 'ADMIN') {
@@ -77,15 +79,24 @@ const Dashboard: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {user?.role === 'USER' && (
               <>
-                <button className="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg hover:border-blue-300 hover:bg-blue-50 transition-all">
+                <button 
+                  onClick={() => navigate('/map')}
+                  className="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg hover:border-blue-300 hover:bg-blue-50 transition-all"
+                >
                   <MapPin className="h-5 w-5 text-blue-600" />
                   <span className="font-medium text-gray-700">Find Parking</span>
                 </button>
-                <button className="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg hover:border-teal-300 hover:bg-teal-50 transition-all">
+                <button 
+                  onClick={() => navigate('/reservations')}
+                  className="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg hover:border-teal-300 hover:bg-teal-50 transition-all"
+                >
                   <Calendar className="h-5 w-5 text-teal-600" />
                   <span className="font-medium text-gray-700">View Reservations</span>
                 </button>
-                <button className="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg hover:border-orange-300 hover:bg-orange-50 transition-all">
+                <button 
+                  onClick={() => navigate('/report')}
+                  className="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg hover:border-orange-300 hover:bg-orange-50 transition-all"
+                >
                   <AlertTriangle className="h-5 w-5 text-orange-600" />
                   <span className="font-medium text-gray-700">Report Issue</span>
                 </button>
@@ -94,15 +105,24 @@ const Dashboard: React.FC = () => {
 
             {user?.role === 'OWNER' && (
               <>
-                <button className="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg hover:border-blue-300 hover:bg-blue-50 transition-all">
+                <button 
+                  onClick={() => navigate('/owner/add-parking')}
+                  className="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg hover:border-blue-300 hover:bg-blue-50 transition-all"
+                >
                   <Car className="h-5 w-5 text-blue-600" />
                   <span className="font-medium text-gray-700">Add Parking Spot</span>
                 </button>
-                <button className="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg hover:border-teal-300 hover:bg-teal-50 transition-all">
+                <button 
+                  onClick={() => navigate('/owner/parkings')}
+                  className="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg hover:border-teal-300 hover:bg-teal-50 transition-all"
+                >
                   <Calendar className="h-5 w-5 text-teal-600" />
                   <span className="font-medium text-gray-700">View Bookings</span>
                 </button>
-                <button className="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg hover:border-green-300 hover:bg-green-50 transition-all">
+                <button 
+                  onClick={() => navigate('/owner/stats')}
+                  className="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg hover:border-green-300 hover:bg-green-50 transition-all"
+                >
                   <DollarSign className="h-5 w-5 text-green-600" />
                   <span className="font-medium text-gray-700">Revenue Report</span>
                 </button>
@@ -111,15 +131,24 @@ const Dashboard: React.FC = () => {
 
             {user?.role === 'ADMIN' && (
               <>
-                <button className="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg hover:border-blue-300 hover:bg-blue-50 transition-all">
+                <button 
+                  onClick={() => navigate('/admin/users')}
+                  className="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg hover:border-blue-300 hover:bg-blue-50 transition-all"
+                >
                   <Users className="h-5 w-5 text-blue-600" />
                   <span className="font-medium text-gray-700">Manage Users</span>
                 </button>
-                <button className="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg hover:border-teal-300 hover:bg-teal-50 transition-all">
+                <button 
+                  onClick={() => navigate('/admin/parkings')}
+                  className="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg hover:border-teal-300 hover:bg-teal-50 transition-all"
+                >
                   <Car className="h-5 w-5 text-teal-600" />
                   <span className="font-medium text-gray-700">All Parkings</span>
                 </button>
-                <button className="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg hover:border-red-300 hover:bg-red-50 transition-all">
+                <button 
+                  onClick={() => navigate('/admin/reports')}
+                  className="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg hover:border-red-300 hover:bg-red-50 transition-all"
+                >
                   <AlertTriangle className="h-5 w-5 text-red-600" />
                   <span className="font-medium text-gray-700">View Reports</span>
                 </button>
