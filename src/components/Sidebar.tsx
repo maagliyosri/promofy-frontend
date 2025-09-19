@@ -115,6 +115,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
           </ul>
         </nav>
 
+        {/*
         <div className="absolute bottom-6 left-4 right-4">
           <div className="bg-gradient-to-r from-blue-50 to-teal-50 rounded-xl p-4 border border-blue-100">
             <p className="text-sm text-gray-600 mb-2">Welcome back!</p>
@@ -122,7 +123,9 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
             <p className="text-xs text-gray-500">{user?.email}</p>
           </div>
         </div>
+        */}
       </div>
+      
     </>
   );
 };

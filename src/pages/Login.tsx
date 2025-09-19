@@ -14,16 +14,17 @@ const Login: React.FC = () => {
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    
-    try {
-      await login(email, password);
-      navigate('/dashboard');
-    } catch (err) {
-      setError('Invalid credentials. Please try again.');
-    }
-  };
+  e.preventDefault();
+  setError('');
+
+  const success = await login(email, password);
+  if (success) {
+    navigate('/dashboard');
+  } else {
+    setError('Invalid credentials. Please try again.');
+  }
+};
+
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-teal-50 flex items-center justify-center p-4">

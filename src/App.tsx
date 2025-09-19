@@ -19,6 +19,8 @@ import NotFound from "./pages/NotFound";
 import AddParking from "./pages/AddParking";
 import ManageUsers from "./pages/ManageUsers";
 import AllParkings from "./pages/AllParkings";
+import ActivateAccount from "./pages/activate-account";
+import RegisetAdmin from "./pages/RegisterAdmin";
 
 const queryClient = new QueryClient();
 
@@ -48,7 +50,8 @@ const AppRoutes = () => {
           <Reservations />
         </ProtectedRoute>
       } />
-      
+      <Route path="/activate-account" element={<ActivateAccount />} />
+
       <Route path="/report" element={
         <ProtectedRoute>
           <Report />
@@ -61,7 +64,8 @@ const AppRoutes = () => {
           <AddParking />
         </ProtectedRoute>
       } />
-      
+      <Route path="/register-admin" element={<RegisetAdmin />} />
+
       <Route path="/owner/parkings" element={
         <ProtectedRoute allowedRoles={['OWNER', 'ADMIN']}>
           <Dashboard />

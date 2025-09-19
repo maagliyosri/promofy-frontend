@@ -10,7 +10,7 @@ const Dashboard: React.FC = () => {
   const navigate = useNavigate();
 
   const getStatsForRole = () => {
-    if (user?.role === 'ADMIN') {
+    if (user?.role?.includes('ADMIN')) {
       return [
         { label: 'Total Users', value: '1,234', icon: Users, color: 'from-blue-500 to-blue-600' },
         { label: 'Active Parkings', value: '567', icon: Car, color: 'from-teal-500 to-teal-600' },
@@ -44,7 +44,7 @@ const Dashboard: React.FC = () => {
         {/* Welcome Section */}
         <div className="bg-gradient-to-r from-blue-500 to-teal-500 rounded-2xl p-6 text-white">
           <h1 className="text-2xl font-bold mb-2">
-            Welcome back, {user?.name}!
+            Welcome back, {user?.lastname}!
           </h1>
           <p className="text-blue-100">
             {user?.role === 'ADMIN' && 'Manage your parking platform and monitor activity.'}
@@ -103,7 +103,7 @@ const Dashboard: React.FC = () => {
               </>
             )}
 
-            {user?.role === 'OWNER' && (
+            {user?.role === 'ADMIN' && (
               <>
                 <button 
                   onClick={() => navigate('/owner/add-parking')}
