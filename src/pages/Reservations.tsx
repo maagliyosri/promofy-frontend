@@ -40,21 +40,22 @@ const Reservations: React.FC = () => {
   };
 
   const getStatusColor = (status: string) => {
-    switch (status.toUpperCase()) {
-      case 'ACTIVE': 
-      case 'CONFIRMED': 
-        return 'bg-green-100 text-green-800';
-      case 'COMPLETED': 
-      case 'FINISHED':
-        return 'bg-blue-100 text-blue-800';
-      case 'CANCELLED': 
-        return 'bg-red-100 text-red-800';
-      case 'PENDING':
-        return 'bg-yellow-100 text-yellow-800';
-      default: 
-        return 'bg-gray-100 text-gray-800';
-    }
-  };
+  switch (status.toUpperCase()) {
+    case 'PENDING':
+      return 'bg-yellow-100 text-yellow-800'; // amber/yellow
+    case 'CONFIRMED':
+      return 'bg-green-100 text-green-800'; // green
+    case 'ACTIVE':
+      return 'bg-indigo-100 text-indigo-800'; // indigo/blue
+    case 'COMPLETED':
+      return 'bg-blue-100 text-blue-800'; // light blue
+    case 'CANCELLED':
+      return 'bg-red-100 text-red-800'; // red
+    default:
+      return 'bg-gray-100 text-gray-800'; // neutral gray
+  }
+};
+
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -69,13 +70,12 @@ const Reservations: React.FC = () => {
   };
 
   const isActiveReservation = (status: string) => {
-    return ['ACTIVE', 'CONFIRMED', 'PENDING'].includes(status.toUpperCase());
-  };
+  return ['ACTIVE', 'CONFIRMED', 'PENDING'].includes(status.toUpperCase());
+};
 
   const isCompletedReservation = (status: string) => {
-    return ['COMPLETED', 'FINISHED'].includes(status.toUpperCase());
-  };
-
+  return status.toUpperCase() === 'COMPLETED';
+};
   if (loading) {
     return (
       <Layout>

@@ -52,6 +52,8 @@ const parkingReservationApi = {
     return res.data;
   },
 
+
+  
   async getReservationById(id: number): Promise<ReservationResponse> {
   const response = await axios.get(`${API_BASE_URL}/reservations/${id}`, {
 headers: {
@@ -100,6 +102,12 @@ headers: {
         ...authHeaders(),
       },  });
   return response.data;
+},
+async getMyRevenue(): Promise<number> {
+  const res = await axios.get(`${API_BASE_URL}/reservations/my-revenue`, {
+    headers: { ...authHeaders() },
+  });
+  return res.data;
 }
 };
 

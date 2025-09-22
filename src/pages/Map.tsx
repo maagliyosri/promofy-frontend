@@ -8,7 +8,9 @@ import "leaflet/dist/leaflet.css";
 import axios from "axios";
 import { Parking, parkingApi } from '@/services/parkingApi';
 import { ReservationCard } from '../components/ReservationCard';
-
+import { useGeolocation } from '../hooks/useGeolocation';
+import DirectionsModal from '../components/DirectionsModal';
+import { Navigation /* your other existing icons */ } from 'lucide-react';
 
 // ParkingSpot interface for compatibility
 interface ParkingSpot {
@@ -34,6 +36,8 @@ interface ParkingSpot {
   email?: string;
   
 }
+
+
 
 // Convert API parking data to ParkingSpot format
 const convertToParkingSpot = (parking: Parking): ParkingSpot => {
@@ -77,6 +81,27 @@ const Map: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reservationOpenFor, setReservationOpenFor] = useState<Parking | null>(null);
+
+
+  // Add state for directions modal
+const [directionsModal, setDirectionsModal] = useState<{
+  isOpen: boolean;
+  parking: any;
+}>({
+  isOpen: false,
+  parking: null
+});
+
+// Add geolocation hook
+const { latitude, longitude, error: locationError, loading: locationLoading } = useGeolocation();
+
+// Add function to handle directions
+const handleGetDirections = (parking: any) => {
+  setDirectionsModal({
+    isOpen: true,
+    parking: parking
+  });
+};
 
 // previously: const [reserving, setReserving] = useState<number | null>(null);
 
@@ -428,41 +453,57 @@ const Map: React.FC = () => {
                         {/* Reserve Now Button */}
                         <div className="flex space-x-2">
                           {parking.availableSpots > 0 && parking.status === 'ACTIVE' && isOperatingHours(parking) ? (
-                                                    <button
-                            onClick={() => setReservationOpenFor(parking)}
-                            disabled={reserving === parking.id}
-                            className="flex-1 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center justify-center"
-                          >
-                            {reserving === parking.id ? (
-                              <>
-                                <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                                Reserving...
-                              </>
-                            ) : (
-                              'Reserve Now'
-                            )}
-                          </button>
-
-
-                        
-                          ) : (
-                            <button
-                              onClick={() => {
-                                const spot = convertToParkingSpot(parking);
-                                if (!isOnWaitlist(spot.id) && parking.status === 'ACTIVE') {
-                                  joinWaitlist(spot);
-                                }
-                              }}
-                              disabled={parking.status !== 'ACTIVE'}
-                              className="flex-1 bg-orange-600 hover:bg-orange-700 disabled:bg-gray-400 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
-                            >
-                              {parking.status !== 'ACTIVE' 
-                                ? 'Unavailable'
-                                : isOnWaitlist(parking.id) 
-                                  ? 'On Waitlist' 
-                                  : 'Join Waitlist'
-                              }
-                            </button>
+                          <><button
+        onClick={() => setReservationOpenFor(parking)}
+        disabled={reserving === parking.id}
+        className="flex-1 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center justify-center"
+      >
+        {reserving === parking.id ? (
+          <>
+            <Loader2 className="h-4 w-4 animate-spin mr-2" />
+            Reserving...
+          </>
+        ) : (
+          'Reserve Now'
+        )}
+      </button>
+      
+      <button
+        onClick={() => handleGetDirections(parking)}
+        className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center justify-center"
+      >
+        <Navigation className="h-4 w-4 mr-1" />
+        Directions
+      </button>
+    </>
+  ) : (
+    <>
+      <button
+        onClick={() => {
+          const spot = convertToParkingSpot(parking);
+          if (!isOnWaitlist(spot.id) && parking.status === 'ACTIVE') {
+            joinWaitlist(spot);
+          }
+        }}
+        disabled={parking.status !== 'ACTIVE'}
+        className="flex-1 bg-orange-600 hover:bg-orange-700 disabled:bg-gray-400 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+      >
+        {parking.status !== 'ACTIVE' 
+          ? 'Unavailable'
+          : isOnWaitlist(parking.id) 
+            ? 'On Waitlist' 
+            : 'Join Waitlist'
+        }
+      </button>
+      
+      <button
+        onClick={() => handleGetDirections(parking)}
+        className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center justify-center"
+      >
+        <Navigation className="h-4 w-4 mr-1" />
+        Directions
+      </button>
+    </>
                           )}
                         </div>
                       </div>
@@ -510,6 +551,8 @@ const Map: React.FC = () => {
                   isOnWaitlist={isOnWaitlist(selectedSpot.id)}
                   waitlistEntry={getWaitlistEntry(selectedSpot.id)}
                 />
+                {/* Add this at the end of your component */}
+            
               </div>
             )}
           </div>
@@ -539,6 +582,12 @@ const Map: React.FC = () => {
     );
   }}
 />
+<DirectionsModal
+              isOpen={directionsModal.isOpen}
+              onClose={() => setDirectionsModal({ isOpen: false, parking: null })}
+              parking={directionsModal.parking}
+              currentLocation={latitude && longitude ? { latitude, longitude } : null}
+            />
 
     </Layout>
   );

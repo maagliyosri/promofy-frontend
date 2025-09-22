@@ -10,6 +10,8 @@ import { MapPin, Eye, Edit2, Trash2, Clock, DollarSign } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Car, Search } from 'lucide-react';
 import { Parking, parkingApi } from '@/services/parkingApi';
+import ParkingReservationApi from '@/services/ParkingReservationApi';
+import { ReservationResponse } from '@/services/ParkingReservationApi';
 
 
 const AllParkings: React.FC = () => {
@@ -22,6 +24,7 @@ const AllParkings: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
+  const [totalRevenue, setTotalRevenue] = useState(0);
 
 
   const [currentPage, setCurrentPage] = useState(1);
@@ -47,9 +50,14 @@ const AllParkings: React.FC = () => {
         setLoading(false);
       }
     };
+     ParkingReservationApi.getMyRevenue().then(setTotalRevenue).catch(err => {
+    console.error("Failed to load revenue", err);
+    });
 
     fetchMyParkings();
   }, []);
+
+  
 const getStatusBadgeColor = (status: string) => {
     switch (status) {
       case 'active': return 'bg-green-100 text-green-800';
@@ -160,6 +168,7 @@ const handleUpdateParking = async () => {
   }
 };
 
+
 // Apply filters
 const filteredParkings = parkings.filter(p => {
   const matchesSearch =
@@ -179,10 +188,7 @@ const filteredParkings = parkings.filter(p => {
 const totalSpots = filteredParkings.reduce((sum, p) => sum + p.totalSpots, 0);
 const totalAvailable = filteredParkings.reduce((sum, p) => sum + p.availableSpots, 0);
 // Calculate total revenue (based on occupied spots * hourly rate)
-const totalRevenue = filteredParkings.reduce((sum, p) => {
-  const occupiedSpots = p.totalSpots - p.availableSpots;
-  return sum + occupiedSpots * (p.hourlyRate || 0);
-}, 0);
+
 // Avoid division by zero
 const occupancyRate =
   totalSpots > 0 ? (((totalSpots - totalAvailable) / totalSpots) * 100).toFixed(1) : 0;
@@ -239,13 +245,13 @@ const occupancyRate =
   <Card>
     <CardHeader className="pb-2">
       <CardTitle className="text-sm font-medium text-gray-600 flex items-center gap-2">
-        <DollarSign className="h-4 w-4" />
+        
         Total Revenue
       </CardTitle>
     </CardHeader>
     <CardContent>
       <div className="text-2xl font-bold text-green-600">
-        ${totalRevenue.toLocaleString()}
+        {totalRevenue.toFixed(2)} TND
       </div>
     </CardContent>
   </Card>

@@ -64,29 +64,26 @@ export const ReservationCard: React.FC<Props> = ({ isOpen, parking, onClose, onS
       // do not include reservationCode: backend should generate it
     };
 
-    try {
-      setLoading(true);
+   try {
+  setLoading(true);
 
-      // 1) create reservation
-      const reservation = await parkingReservationApi.createReservation(payload);
+  // 1) create reservation (backend also decrements available spots)
+  const reservation = await parkingReservationApi.createReservation(payload);
 
-      // 2) update parking availability (if backend doesn't already)
-      // Prefer to have backend handle this - but if not:
-      let updatedParking: Parking | undefined;
-      if (parking.availableSpots > 0) {
-        updatedParking = await parkingApi.updateParking(parking.id, {
-          availableSpots: parking.availableSpots - 1,
-        } as any); // if types need change, cast to any or Partial<Parking>
-      }
+  // 2) update frontend state only
+  onSuccess(
+    reservation,
+    { ...parking, availableSpots: parking.availableSpots - 1 } // optimistic update for UI
+  );
 
-      onSuccess(reservation, updatedParking);
-      onClose();
-    } catch (err: any) {
-      console.error(err);
-      setError(err?.response?.data?.message || "Failed to create reservation");
-    } finally {
-      setLoading(false);
-    }
+  onClose();
+} catch (err: any) {
+  console.error(err);
+  setError(err?.response?.data?.message || "Failed to create reservation");
+} finally {
+  setLoading(false);
+}
+
   };
 
   return (
