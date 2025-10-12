@@ -5,6 +5,9 @@ import { componentTagger } from "lovable-tagger";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
+   define: {
+    global: 'window', // Or global: {} if you only need an empty object
+  },
   server: {
     host: "::",
     port: 8080,
@@ -17,6 +20,7 @@ export default defineConfig(({ mode }) => ({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
+       './runtimeConfig': './runtimeConfig.browser',
     },
   },
 }));

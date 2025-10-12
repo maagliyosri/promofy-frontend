@@ -7,6 +7,9 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { WaitlistProvider } from "./contexts/WaitlistContext";
 import ProtectedRoute from "./components/ProtectedRoute";
+import { NotificationProvider } from "./contexts/NotificationContext";
+import AdminReports from './pages/AdminReports';
+
 
 // Pages
 import Login from "./pages/Login";
@@ -21,6 +24,7 @@ import ManageUsers from "./pages/ManageUsers";
 import AllParkings from "./pages/AllParkings";
 import ActivateAccount from "./pages/activate-account";
 import RegisetAdmin from "./pages/RegisterAdmin";
+import AdminSettings from "./pages/AdminSettings";
 
 const queryClient = new QueryClient();
 
@@ -93,13 +97,13 @@ const AppRoutes = () => {
       
       <Route path="/admin/reports" element={
         <ProtectedRoute allowedRoles={['ADMIN']}>
-          <Dashboard />
+          <AdminReports />
         </ProtectedRoute>
       } />
       
       <Route path="/admin/settings" element={
         <ProtectedRoute allowedRoles={['ADMIN']}>
-          <Dashboard />
+          <AdminSettings />
         </ProtectedRoute>
       } />
 
@@ -115,9 +119,11 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <AuthProvider>
-          <WaitlistProvider>
-            <AppRoutes />
-          </WaitlistProvider>
+        <NotificationProvider>
+            <WaitlistProvider>
+              <AppRoutes />
+            </WaitlistProvider>
+          </NotificationProvider>
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>

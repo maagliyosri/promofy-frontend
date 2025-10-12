@@ -57,10 +57,11 @@ export const useGeolocation = () => {
       }));
     };
 
+    // Get fresh location - no caching
     navigator.geolocation.getCurrentPosition(handleSuccess, handleError, {
       enableHighAccuracy: true,
       timeout: 10000,
-      maximumAge: 300000, // 5 minutes
+      maximumAge: 0, // Changed from 300000 to 0 - no caching
     });
   }, []);
 

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
+import Layout from '@/components/Layout';
 
 // Fix Leaflet default markers
 import L from 'leaflet';
@@ -191,6 +192,7 @@ const AddParkingForm: React.FC = () => {
   };
 
   return (
+    <Layout>
     <div className="max-w-6xl mx-auto p-6 bg-white rounded-lg shadow-md">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold text-gray-900">Add New Parking</h2>
@@ -534,6 +536,7 @@ const AddParkingForm: React.FC = () => {
         </button>
       </div>
     </div>
+    </Layout>
   );
 };
 

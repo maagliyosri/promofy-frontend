@@ -20,6 +20,8 @@ const AllParkings: React.FC = () => {
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [selectedParking, setSelectedParking] = useState<Parking | null>(null);
   const [formData, setFormData] = useState<Partial<Parking>>({});
+  const [isViewOpen, setIsViewOpen] = useState(false);
+const [viewParking, setViewParking] = useState<Parking | null>(null);
   // Filters state
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -163,6 +165,21 @@ const handleUpdateParking = async () => {
     toast({
       title: "Error",
       description: "Failed to delete parking.",
+      variant: "destructive",
+    });
+  }
+};
+
+const handleViewParking = async (parkingId: number) => {
+  try {
+    const parking = await parkingApi.getParkingById(parkingId);
+    setViewParking(parking);
+    setIsViewOpen(true);
+  } catch (error) {
+    console.error("Error fetching parking:", error);
+    toast({
+      title: "Error",
+      description: "Could not load parking details",
       variant: "destructive",
     });
   }
@@ -355,9 +372,13 @@ const occupancyRate =
 
             <TableCell>
               <div className="flex gap-2">
-                <Button variant="outline" size="sm">
-                  <Eye className="h-4 w-4" />
-                </Button>
+                <Button 
+  variant="outline" 
+  size="sm"
+  onClick={() => handleViewParking(parking.id)}
+>
+  <Eye className="h-4 w-4" />
+</Button>
                 <Button
                   variant="outline"
                   size="sm"
@@ -692,6 +713,273 @@ const occupancyRate =
 </Card>
 
       </div>
+      {/* View Modal */}
+{isViewOpen && viewParking && (
+  <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
+    <div className="bg-white rounded-lg p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+      <div className="flex justify-between items-center mb-6">
+        <h2 className="text-2xl font-bold text-gray-900">Parking Details</h2>
+        <button
+          onClick={() => setIsViewOpen(false)}
+          className="text-gray-400 hover:text-gray-600 text-2xl"
+        >
+          ×
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Basic Information */}
+        <div className="space-y-4">
+          <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
+            <h3 className="text-lg font-semibold mb-4 text-blue-700 flex items-center gap-2">
+              <MapPin className="h-5 w-5" />
+              Basic Information
+            </h3>
+            
+            <div className="space-y-3">
+              <div>
+                <label className="block text-sm font-medium text-gray-600 mb-1">
+                  Parking Name
+                </label>
+                <p className="text-gray-900 font-medium">{viewParking.name}</p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-600 mb-1">
+                  Address
+                </label>
+                <p className="text-gray-900">{viewParking.address}</p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-600 mb-1">
+                  Description
+                </label>
+                <p className="text-gray-900">{viewParking.description || 'No description provided'}</p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm font-medium text-gray-600 mb-1">
+                    Type
+                  </label>
+                  <Badge className={`${getTypeBadgeColor(viewParking.type.toLowerCase())} w-fit`}>
+                    {viewParking.type}
+                  </Badge>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-600 mb-1">
+                    Status
+                  </label>
+                  <Badge className={`${getStatusBadgeColor(viewParking.status.toLowerCase())} w-fit`}>
+                    {viewParking.status}
+                  </Badge>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Contact Information */}
+          <div className="bg-green-50 rounded-lg p-4 border border-green-200">
+            <h3 className="text-lg font-semibold mb-4 text-green-700">Contact Information</h3>
+            
+            <div className="space-y-3">
+              <div>
+                <label className="block text-sm font-medium text-gray-600 mb-1">
+                  Phone Number
+                </label>
+                <p className="text-gray-900">{viewParking.phoneNumber || 'Not provided'}</p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-600 mb-1">
+                  Email
+                </label>
+                <p className="text-gray-900">{viewParking.email || 'Not provided'}</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Location */}
+          <div className="bg-purple-50 rounded-lg p-4 border border-purple-200">
+            <h3 className="text-lg font-semibold mb-4 text-purple-700">Location</h3>
+            
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm font-medium text-gray-600 mb-1">
+                    Latitude
+                  </label>
+                  <p className="text-gray-900 font-mono text-sm">{viewParking.latitude}</p>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-600 mb-1">
+                    Longitude
+                  </label>
+                  <p className="text-gray-900 font-mono text-sm">{viewParking.longitude}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column */}
+        <div className="space-y-4">
+          {/* Capacity & Pricing */}
+          <div className="bg-orange-50 rounded-lg p-4 border border-orange-200">
+            <h3 className="text-lg font-semibold mb-4 text-orange-700 flex items-center gap-2">
+              <Car className="h-5 w-5" />
+              Capacity & Pricing
+            </h3>
+            
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm font-medium text-gray-600 mb-1">
+                    Total Spots
+                  </label>
+                  <p className="text-2xl font-bold text-gray-900">{viewParking.totalSpots}</p>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-600 mb-1">
+                    Available Spots
+                  </label>
+                  <p className={`text-2xl font-bold ${getOccupancyColor(viewParking.availableSpots, viewParking.totalSpots)}`}>
+                    {viewParking.availableSpots}
+                  </p>
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-orange-200">
+                <label className="block text-sm font-medium text-gray-600 mb-1">
+                  Occupancy Rate
+                </label>
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 bg-gray-200 rounded-full h-3">
+                    <div 
+                      className="bg-gradient-to-r from-green-500 to-orange-500 h-3 rounded-full transition-all"
+                      style={{ width: `${((viewParking.totalSpots - viewParking.availableSpots) / viewParking.totalSpots * 100)}%` }}
+                    />
+                  </div>
+                  <span className="text-sm font-medium">
+                    {((viewParking.totalSpots - viewParking.availableSpots) / viewParking.totalSpots * 100).toFixed(0)}%
+                  </span>
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-orange-200">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-600 mb-1">
+                      Hourly Rate
+                    </label>
+                    <p className="text-xl font-bold text-green-600 flex items-center gap-1">
+                      <DollarSign className="h-5 w-5" />
+                      {viewParking.hourlyRate} TND
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-600 mb-1">
+                      Daily Rate
+                    </label>
+                    <p className="text-xl font-bold text-green-600 flex items-center gap-1">
+                      <DollarSign className="h-5 w-5" />
+                      {viewParking.dailyRate || 'N/A'} TND
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Operating Hours */}
+          <div className="bg-indigo-50 rounded-lg p-4 border border-indigo-200">
+            <h3 className="text-lg font-semibold mb-4 text-indigo-700 flex items-center gap-2">
+              <Clock className="h-5 w-5" />
+              Operating Hours
+            </h3>
+            
+            <div className="space-y-3">
+              {viewParking.is24Hours ? (
+                <div className="bg-green-100 border border-green-300 rounded-md p-3">
+                  <p className="text-green-800 font-semibold text-center">
+                    ✓ Open 24 Hours
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-600 mb-1">
+                      Opening Time
+                    </label>
+                    <p className="text-gray-900 font-mono">{viewParking.openingTime || 'Not set'}</p>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-600 mb-1">
+                      Closing Time
+                    </label>
+                    <p className="text-gray-900 font-mono">{viewParking.closingTime || 'Not set'}</p>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Features & Amenities */}
+          <div className="bg-teal-50 rounded-lg p-4 border border-teal-200">
+            <h3 className="text-lg font-semibold mb-4 text-teal-700">Features & Amenities</h3>
+            
+            <div className="grid grid-cols-2 gap-3">
+              <div className={`flex items-center gap-2 p-2 rounded ${viewParking.hasSecurity ? 'bg-green-100' : 'bg-gray-100'}`}>
+                <div className={`w-2 h-2 rounded-full ${viewParking.hasSecurity ? 'bg-green-500' : 'bg-gray-400'}`} />
+                <span className="text-sm text-gray-700">Security</span>
+              </div>
+
+              <div className={`flex items-center gap-2 p-2 rounded ${viewParking.hasEvCharging ? 'bg-green-100' : 'bg-gray-100'}`}>
+                <div className={`w-2 h-2 rounded-full ${viewParking.hasEvCharging ? 'bg-green-500' : 'bg-gray-400'}`} />
+                <span className="text-sm text-gray-700">EV Charging</span>
+              </div>
+
+              <div className={`flex items-center gap-2 p-2 rounded ${viewParking.hasDisabledAccess ? 'bg-green-100' : 'bg-gray-100'}`}>
+                <div className={`w-2 h-2 rounded-full ${viewParking.hasDisabledAccess ? 'bg-green-500' : 'bg-gray-400'}`} />
+                <span className="text-sm text-gray-700">Wheelchair Access</span>
+              </div>
+
+              <div className={`flex items-center gap-2 p-2 rounded ${viewParking.hasRoof ? 'bg-green-100' : 'bg-gray-100'}`}>
+                <div className={`w-2 h-2 rounded-full ${viewParking.hasRoof ? 'bg-green-500' : 'bg-gray-400'}`} />
+                <span className="text-sm text-gray-700">Covered Parking</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Action Buttons */}
+      <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-gray-200">
+        <button
+          onClick={() => {
+            setIsViewOpen(false);
+            handleEditParking(viewParking.id);
+          }}
+          className="px-6 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors"
+        >
+          Edit Parking
+        </button>
+        <button
+          onClick={() => setIsViewOpen(false)}
+          className="px-6 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 transition-colors"
+        >
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+)}
     </Layout>
   );
 };
