@@ -2,11 +2,16 @@ import React, { useState, useEffect } from 'react';
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { Users, DollarSign, Car, AlertTriangle, TrendingUp, TrendingDown, Calendar, Activity, Award, MapPin } from 'lucide-react';
 import Layout from '../components/Layout';
+import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
+
 const Dashboard = () => {
   const [dashboardData, setDashboardData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [userRole, setUserRole] = useState('USER');
   const [error, setError] = useState(null);
+  const { t } = useTranslation();
+
 
   useEffect(() => {
     fetchDashboard();
@@ -268,6 +273,36 @@ const fetchDashboard = async () => {
 // ==================== ADMIN DASHBOARD ====================
 const AdminDashboard = ({ data }) => {
   const stats = data.stats;
+  const { t } = useTranslation();
+  const navigate = useNavigate(); 
+  const [canCreateStore, setCanCreateStore] = useState(false);
+  const [checkingStore, setCheckingStore] = useState(true);
+
+// ✅ ADD THIS useEffect (place it after the state declarations)
+  useEffect(() => {
+    const checkCanCreateStore = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        const response = await fetch('http://localhost:8080/api/v1/stores/can-create', {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          setCanCreateStore(data.canCreate);
+        }
+      } catch (error) {
+        console.error('Failed to check store creation permission:', error);
+      } finally {
+        setCheckingStore(false);
+      }
+    };
+    
+    checkCanCreateStore();
+  }, []);
 
   const statCards = [
     { title: 'Total Users', value: stats.totalUsers, icon: Users, color: 'blue', growth: stats.userGrowth },
@@ -331,7 +366,7 @@ const AdminDashboard = ({ data }) => {
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">Admin Dashboard</h1>
+          <h1 className="text-3xl font-bold text-gray-900">{t('adminDashboard')}</h1>
           <p className="text-gray-600 mt-2">Welcome back! Here's what's happening with your parking system.</p>
         </div>
 
@@ -367,6 +402,49 @@ const AdminDashboard = ({ data }) => {
             </div>
           ))}
         </div>
+        
+        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 mb-8">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+           {canCreateStore ? (
+            <button 
+              onClick={() => navigate('/owner/add-parking')}
+              className="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg hover:border-blue-300 hover:bg-blue-50 transition-all"
+            >
+              <Car className="h-5 w-5 text-blue-600" />
+              <span className="font-medium text-gray-700">Add Store</span>
+            </button>
+          ) : (
+            <div className="flex items-center space-x-3 p-4 border border-gray-300 rounded-lg bg-gray-100 cursor-not-allowed opacity-60">
+              <Car className="h-5 w-5 text-gray-400" />
+              <div>
+                <span className="font-medium text-gray-500">Add Store</span>
+                <p className="text-xs text-gray-400 mt-1">You already have a store</p>
+              </div>
+            </div>
+          )}
+            <button 
+              onClick={() => navigate('/admin/parkings')}
+              className="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg hover:border-teal-300 hover:bg-teal-50 transition-all"
+            >
+              <Car className="h-5 w-5 text-teal-600" />
+              <span className="font-medium text-gray-700">All Parkings</span>
+            </button>
+            <button 
+              onClick={() => navigate('/admin/reports')}
+              className="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg hover:border-red-300 hover:bg-red-50 transition-all"
+            >
+              <AlertTriangle className="h-5 w-5 text-red-600" />
+              <span className="font-medium text-gray-700">View Reports</span>
+            </button>
+          
+               
+          
+          </div>
+        </div>
+        
+
+        
 
         {/* Charts Row */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
@@ -468,6 +546,8 @@ const AdminDashboard = ({ data }) => {
 // ==================== USER DASHBOARD ====================
 const UserDashboard = ({ data }) => {
   const stats = data.stats;
+  const navigate = useNavigate(); // ✅ Add this import at top
+
 
   const userStats = [
     { title: 'Total Reservations', value: stats.totalReservations, icon: Calendar, color: 'blue' },
@@ -570,6 +650,33 @@ const UserDashboard = ({ data }) => {
             </div>
           ))}
         </div>
+        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 mb-8">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <button 
+              onClick={() => navigate('/map')}
+              className="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg hover:border-blue-300 hover:bg-blue-50 transition-all"
+            >
+              <MapPin className="h-5 w-5 text-blue-600" />
+              <span className="font-medium text-gray-700">Find Parking</span>
+            </button>
+            <button 
+              onClick={() => navigate('/reservations')}
+              className="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg hover:border-teal-300 hover:bg-teal-50 transition-all"
+            >
+              <Calendar className="h-5 w-5 text-teal-600" />
+              <span className="font-medium text-gray-700">View Reservations</span>
+            </button>
+            <button 
+              onClick={() => navigate('/report')}
+              className="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg hover:border-orange-300 hover:bg-orange-50 transition-all"
+            >
+              <AlertTriangle className="h-5 w-5 text-orange-600" />
+              <span className="font-medium text-gray-700">Report Issue</span>
+            </button>
+          </div>
+        </div>
+
 
         {/* Upcoming Reservations */}
         <div className="bg-white rounded-lg shadow p-6 mb-8">

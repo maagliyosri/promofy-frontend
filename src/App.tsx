@@ -9,7 +9,10 @@ import { WaitlistProvider } from "./contexts/WaitlistContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { NotificationProvider } from "./contexts/NotificationContext";
 import AdminReports from './pages/AdminReports';
-
+import './i18n/i18n';
+import OwnerStores from "./pages/OwnerStores";
+import RegisterOwner from "./pages/registerOwner";
+import AdminPromotionRequests from "./pages/AdminPromotionRequests";
 
 // Pages
 import Login from "./pages/Login";
@@ -25,6 +28,9 @@ import AllParkings from "./pages/AllParkings";
 import ActivateAccount from "./pages/activate-account";
 import RegisetAdmin from "./pages/RegisterAdmin";
 import AdminSettings from "./pages/AdminSettings";
+import UserHome from "./pages/UserHome";
+import UserProfile from "./pages/profile";
+import LandingPage from "./pages/LandingPage";
 
 const queryClient = new QueryClient();
 
@@ -36,6 +42,7 @@ const AppRoutes = () => {
       <Route path="/" element={user ? <Navigate to="/dashboard" replace /> : <Navigate to="/login" replace />} />
       <Route path="/login" element={user ? <Navigate to="/dashboard" replace /> : <Login />} />
       <Route path="/register" element={user ? <Navigate to="/dashboard" replace /> : <Register />} />
+      <Route path="/main" element={user ? <Navigate to="/dashboard" replace /> : <LandingPage />} />
       
       <Route path="/dashboard" element={
         <ProtectedRoute>
@@ -48,7 +55,16 @@ const AppRoutes = () => {
           <Map />
         </ProtectedRoute>
       } />
-      
+      <Route path="/Userhome" element={
+        <ProtectedRoute>
+          <UserHome />
+        </ProtectedRoute>
+      } />
+      <Route path="/userprofile" element={
+        <ProtectedRoute>
+          <UserProfile />
+        </ProtectedRoute>
+      } />
       <Route path="/reservations" element={
         <ProtectedRoute>
           <Reservations />
@@ -56,7 +72,7 @@ const AppRoutes = () => {
       } />
       <Route path="/activate-account" element={<ActivateAccount />} />
 
-      <Route path="/report" element={
+      <Route path="/MyPromotions" element={
         <ProtectedRoute>
           <Report />
         </ProtectedRoute>
@@ -68,7 +84,15 @@ const AppRoutes = () => {
           <AddParking />
         </ProtectedRoute>
       } />
+      <Route path="/owner/allstores" element={
+        <ProtectedRoute allowedRoles={['OWNER']}>
+          <OwnerStores />
+        </ProtectedRoute>
+      } />
+      
       <Route path="/register-admin" element={<RegisetAdmin />} />
+      <Route path="/register-owner" element={<RegisterOwner />} />
+
 
       <Route path="/owner/parkings" element={
         <ProtectedRoute allowedRoles={['OWNER', 'ADMIN']}>
@@ -84,13 +108,13 @@ const AppRoutes = () => {
 
       {/* Admin Routes */}
       <Route path="/admin/users" element={
-        <ProtectedRoute allowedRoles={['ADMIN']}>
+        <ProtectedRoute allowedRoles={['ADMIN', 'OWNER']}>
           <ManageUsers />
         </ProtectedRoute>
       } />
       
       <Route path="/admin/parkings" element={
-        <ProtectedRoute allowedRoles={['ADMIN']}>
+        <ProtectedRoute allowedRoles={['ADMIN', 'OWNER']}>
           <AllParkings />
         </ProtectedRoute>
       } />
@@ -98,6 +122,16 @@ const AppRoutes = () => {
       <Route path="/admin/reports" element={
         <ProtectedRoute allowedRoles={['ADMIN']}>
           <AdminReports />
+        </ProtectedRoute>
+      } />
+    <Route path="/main" element={
+        <ProtectedRoute >
+          <LandingPage />
+        </ProtectedRoute>
+      } />
+      <Route path="/admin/promotions-requests" element={
+        <ProtectedRoute allowedRoles={['ADMIN']}>
+          <AdminPromotionRequests />
         </ProtectedRoute>
       } />
       

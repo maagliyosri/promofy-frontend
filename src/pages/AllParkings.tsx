@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import Layout from '../components/Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table';
@@ -6,976 +7,1161 @@ import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
 import { Input } from '../components/ui/input';
 import { toast } from '../components/ui/use-toast';
-import { MapPin, Eye, Edit2, Trash2, Clock, DollarSign } from 'lucide-react';
+import { MapPin, Eye, Edit2, Trash2, Plus, Store as StoreIcon, Tag, Calendar, Percent, DollarSign, Phone, Mail, Clock, X } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
-import { Car, Search } from 'lucide-react';
-import { Parking, parkingApi } from '@/services/parkingApi';
-import ParkingReservationApi from '@/services/ParkingReservationApi';
-import { ReservationResponse } from '@/services/ParkingReservationApi';
+import axios from 'axios';
+import { Checkbox } from '@radix-ui/react-checkbox';
 
+interface StoreData {
+  id: number;
+  name: string;
+  description?: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  category: 'RESTAURANT' | 'CAFE' | 'CLOTHING' | 'GROCERIES';
+  status: 'ACTIVE' | 'INACTIVE' | 'PENDING';
+  openingTime?: string;
+  closingTime?: string;
+  is24Hours: boolean;
+  phoneNumber?: string;
+  email?: string;
+  logoUrl?: string;
+  subscriptionExpiresAt?: string;
+  hasActiveSubscription: boolean;
+  isSupportDelivery: boolean;
+}
 
-const AllParkings: React.FC = () => {
-  const [parkings, setParkings] = useState<Parking[]>([]);
+interface CreatePromotionRequest {
+  title: string;
+  productName: string;
+  description?: string;
+  imageUrl?: string;
+  initialPrice: number;
+  discountPercent?: number;
+  newPrice?: number;
+  storeId: number;
+  isLimited: boolean;
+  quantity?: number;
+  startTime: string;
+  endTime: string;
+  isDefault?: boolean;
+}
+
+const AllStores: React.FC = () => {
+  const { t } = useTranslation();
+  const [stores, setStores] = useState<StoreData[]>([]);
   const [loading, setLoading] = useState(true);
-  const [isEditOpen, setIsEditOpen] = useState(false);
-  const [selectedParking, setSelectedParking] = useState<Parking | null>(null);
-  const [formData, setFormData] = useState<Partial<Parking>>({});
-  const [isViewOpen, setIsViewOpen] = useState(false);
-const [viewParking, setViewParking] = useState<Parking | null>(null);
-  // Filters state
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [typeFilter, setTypeFilter] = useState('all');
-  const [totalRevenue, setTotalRevenue] = useState(0);
+  const [isPromotionFormOpen, setIsPromotionFormOpen] = useState(false);
+  const [selectedStore, setSelectedStore] = useState<StoreData | null>(null);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [storeToDelete, setStoreToDelete] = useState<StoreData | null>(null);
+  const [isEditFormOpen, setIsEditFormOpen] = useState(false);
+  const [editStoreData, setEditStoreData] = useState<Partial<StoreData>>({});
+  
+  // Promotion form state
+  const [promotionData, setPromotionData] = useState<Partial<CreatePromotionRequest>>({
+    isLimited: false,
+    isDefault: false
+  });
+  const [discountType, setDiscountType] = useState<'percent' | 'newPrice'>('percent');
 
-
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
   useEffect(() => {
-    const fetchMyParkings = async () => {
-      try {
-        const token = localStorage.getItem("token");
-        if (!token) return;
-
-        const response = await fetch("http://localhost:8080/api/v1/parkings/my-parkings", {
-          method: "GET",
-          headers: { "Authorization": `Bearer ${token}` },
-        });
-
-        if (!response.ok) throw new Error("Failed to fetch parkings");
-
-        const data = await response.json();
-        setParkings(data);
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-     ParkingReservationApi.getMyRevenue().then(setTotalRevenue).catch(err => {
-    console.error("Failed to load revenue", err);
-    });
-
-    fetchMyParkings();
+    fetchMyStores();
   }, []);
 
-  
-const getStatusBadgeColor = (status: string) => {
-    switch (status) {
-      case 'active': return 'bg-green-100 text-green-800';
-      case 'inactive': return 'bg-yellow-100 text-yellow-800';
-      case 'maintenance': return 'bg-red-100 text-red-800';
-      default: return 'bg-gray-100 text-gray-800';
+  const fetchMyStores = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) return;
+
+      const response = await axios.get('http://localhost:8080/api/v1/stores/my-stores', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      setStores(response.data);
+    } catch (err) {
+      console.error(err);
+      toast({
+        title: t('error'),
+        description: t('failedToLoadStores'),
+        variant: 'destructive'
+      });
+    } finally {
+      setLoading(false);
     }
   };
 
-  const getTypeBadgeColor = (type: string) => {
-    switch (type) {
-      case 'covered': return 'bg-blue-100 text-blue-800';
-      case 'garage': return 'bg-purple-100 text-purple-800';
-      case 'underground': return 'bg-gray-100 text-gray-800';
-      case 'outdoor': return 'bg-green-100 text-green-800';
-      default: return 'bg-gray-100 text-gray-800';
-    }
+  const handleDeleteStore = async (store: StoreData) => {
+    setStoreToDelete(store);
+    setShowDeleteConfirm(true);
   };
-
-  const getOccupancyColor = (available: number, total: number) => {
-    const occupancy = ((total - available) / total) * 100;
-    if (occupancy >= 90) return 'text-red-600';
-    if (occupancy >= 70) return 'text-yellow-600';
-    return 'text-green-600';
-  };
-
-  const handleEditParking = async (parkingId: number) => {
-  try {
-    const parking = await parkingApi.getParkingById(parkingId);
-    setSelectedParking(parking);
-    setFormData(parking); // pre-fill form
-    setIsEditOpen(true);
-  } catch (error) {
-    console.error("Error fetching parking:", error);
-    toast({
-      title: "Error",
-      description: "Could not load parking details",
-      variant: "destructive",
-    });
-  }
+  const handleEditStore = (store: StoreData) => {
+  setEditStoreData({
+    name: store.name,
+    description: store.description,
+    address: store.address,
+    latitude: store.latitude,
+    longitude: store.longitude,
+    category: store.category,
+    openingTime: store.openingTime,
+    closingTime: store.closingTime,
+    is24Hours: store.is24Hours,
+    phoneNumber: store.phoneNumber,
+    email: store.email,
+    logoUrl: store.logoUrl
+  });
+  setIsEditFormOpen(true);
 };
 
-const handleUpdateParking = async () => {
-  if (!selectedParking) return;
+const handleUpdateStore = async () => {
   try {
-    const updated = await parkingApi.updateParking(selectedParking.id, formData);
-    
-    // update table without reload
-    setParkings(prev =>
-      prev.map(p => (p.id === updated.id ? updated : p))
-    );
-
-    toast({
-      title: "Parking Updated",
-      description: "Parking details have been updated successfully",
-    });
-
-    setIsEditOpen(false);
-  } catch (error) {
-    console.error("Error updating parking:", error);
-    toast({
-      title: "Error",
-      description: "Failed to update parking",
-      variant: "destructive",
-    });
-  }
-};
-
-
-  const handleDeleteParking = async (parkingId: number) => {
-  try {
-    const token = localStorage.getItem("token");
+    const token = localStorage.getItem('token');
     if (!token) {
       toast({
-        title: "Unauthorized",
-        description: "You must be logged in to delete a parking.",
-        variant: "destructive",
+        title: t('error'),
+        description: t('noAuthToken'),
+        variant: 'destructive'
       });
       return;
     }
 
-    const response = await fetch(`http://localhost:8080/api/v1/parkings/${parkingId}`, {
-      method: "DELETE",
-      headers: {
-        "Authorization": `Bearer ${token}`,
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error("Failed to delete parking");
+    // Validation
+    if (!editStoreData.name || !editStoreData.address) {
+      toast({
+        title: t('error'),
+        description: t('fillRequiredFields'),
+        variant: 'destructive'
+      });
+      return;
     }
 
+    const response = await axios.put(
+      `http://localhost:8080/api/v1/stores/${myStore.id}`,
+      editStoreData,
+      {
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        }
+      }
+    );
+
     toast({
-      title: "Parking Deleted",
-      description: "Parking has been removed from the system.",
+      title: t('success'),
+      description: t('storeUpdatedSuccessfully')
     });
 
-    // Refresh list by removing the deleted parking
-    setParkings((prev) => prev.filter((p) => p.id !== parkingId));
-
-  } catch (error) {
-    console.error("Error deleting parking:", error);
+    // Refresh store data
+    fetchMyStores();
+    setIsEditFormOpen(false);
+  } catch (error: any) {
+    console.error('Error updating store:', error);
     toast({
-      title: "Error",
-      description: "Failed to delete parking.",
-      variant: "destructive",
-    });
-  }
-};
-
-const handleViewParking = async (parkingId: number) => {
-  try {
-    const parking = await parkingApi.getParkingById(parkingId);
-    setViewParking(parking);
-    setIsViewOpen(true);
-  } catch (error) {
-    console.error("Error fetching parking:", error);
-    toast({
-      title: "Error",
-      description: "Could not load parking details",
-      variant: "destructive",
+      title: t('error'),
+      description: error.response?.data?.message || t('storeUpdateFailed'),
+      variant: 'destructive'
     });
   }
 };
 
+  const confirmDeleteStore = async () => {
+    if (!storeToDelete) return;
 
-// Apply filters
-const filteredParkings = parkings.filter(p => {
-  const matchesSearch =
-    p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    p.address.toLowerCase().includes(searchTerm.toLowerCase());
+    try {
+      const token = localStorage.getItem('token');
+      await axios.delete(`http://localhost:8080/api/v1/stores/${storeToDelete.id}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
 
-  const matchesStatus =
-    statusFilter === 'all' || p.status.toLowerCase() === statusFilter;
+      toast({
+        title: t('success'),
+        description: t('storeDeletedSuccessfully')
+      });
 
-  const matchesType =
-    typeFilter === 'all' || p.type.toLowerCase() === typeFilter;
+      setStores(stores.filter(s => s.id !== storeToDelete.id));
+      setShowDeleteConfirm(false);
+      setStoreToDelete(null);
+    } catch (error: any) {
+      console.error('Error deleting store:', error);
+      toast({
+        title: t('error'),
+        description: error.response?.data?.message || t('storeDeleteFailed'),
+        variant: 'destructive'
+      });
+    }
+  };
 
-  return matchesSearch && matchesStatus && matchesType;
-});
+  const handleAddPromotion = (store: StoreData) => {
+    setSelectedStore(store);
+    setPromotionData({
+      storeId: store.id,
+      isLimited: false,
+      isDefault: false,
+      startTime: new Date().toISOString().slice(0, 16),
+      endTime: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 16)
+    });
+    setIsPromotionFormOpen(true);
+  };
 
+  const handleCreatePromotion = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        toast({
+          title: t('error'),
+          description: t('noAuthToken'),
+          variant: 'destructive'
+        });
+        return;
+      }
 
-const totalSpots = filteredParkings.reduce((sum, p) => sum + p.totalSpots, 0);
-const totalAvailable = filteredParkings.reduce((sum, p) => sum + p.availableSpots, 0);
-// Calculate total revenue (based on occupied spots * hourly rate)
+      // Validation
+      if (!promotionData.title || !promotionData.productName || !promotionData.initialPrice) {
+        toast({
+          title: t('error'),
+          description: t('fillRequiredFields'),
+          variant: 'destructive'
+        });
+        return;
+      }
 
-// Avoid division by zero
-const occupancyRate =
-  totalSpots > 0 ? (((totalSpots - totalAvailable) / totalSpots) * 100).toFixed(1) : 0;
+      if (promotionData.isLimited && (!promotionData.quantity || promotionData.quantity <= 0)) {
+        toast({
+          title: t('error'),
+          description: t('quantityRequired'),
+          variant: 'destructive'
+        });
+        return;
+      }
 
+      const payload: CreatePromotionRequest = {
+        ...promotionData as CreatePromotionRequest,
+        storeId: selectedStore!.id
+      };
+
+      const response = await axios.post(
+        'http://localhost:8080/api/v1/promotions',
+        payload,
+        {
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          }
+        }
+      );
+
+      toast({
+        title: t('success'),
+        description: t('promotionCreated')
+      });
+
+      setIsPromotionFormOpen(false);
+      setPromotionData({ isLimited: false, isDefault: false });
+      setSelectedStore(null);
+    } catch (error: any) {
+      console.error('Error creating promotion:', error);
+      toast({
+        title: t('error'),
+        description: error.response?.data?.message || t('promotionCreateFailed'),
+        variant: 'destructive'
+      });
+    }
+  };
+
+  const getCategoryColor = (category: string) => {
+    switch (category) {
+      case 'RESTAURANT': return 'bg-red-100 text-red-800 border-red-200';
+      case 'CAFE': return 'bg-amber-100 text-amber-800 border-amber-200';
+      case 'CLOTHING': return 'bg-purple-100 text-purple-800 border-purple-200';
+      case 'GROCERIES': return 'bg-green-100 text-green-800 border-green-200';
+      default: return 'bg-gray-100 text-gray-800 border-gray-200';
+    }
+  };
+
+  const getCategoryIcon = (category: string) => {
+    switch (category) {
+      case 'RESTAURANT': return '🍽️';
+      case 'CAFE': return '☕';
+      case 'CLOTHING': return '👕';
+      case 'GROCERIES': return '🛒';
+      default: return '🏪';
+    }
+  };
+
+  const myStore = stores[0]; // Only one store
+
+  // Handle discount calculation
+  const handleDiscountChange = (value: number) => {
+    if (discountType === 'percent') {
+      setPromotionData({
+        ...promotionData,
+        discountPercent: value,
+        newPrice: undefined
+      });
+    } else {
+      setPromotionData({
+        ...promotionData,
+        newPrice: value,
+        discountPercent: undefined
+      });
+    }
+  };
 
   return (
     <Layout>
-      <div className="p-6 space-y-6">
-        <div className="flex justify-between items-center">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">My Parkings</h1>
-            <p className="text-gray-600">Manage your parking facilities</p>
-          </div>
+    <div className="min-h-screen bg-gradient-to-br from-purple-50 to-pink-50 p-4">
+      {loading ? (
+        <div className="flex items-center justify-center min-h-screen">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
         </div>
-
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Card>
-    <CardHeader className="pb-2">
-      <CardTitle className="text-sm font-medium text-gray-600 flex items-center gap-2">
-        <Car className="h-4 w-4" />
-        Total Parkings
-      </CardTitle>
-    </CardHeader>
-    <CardContent>
-      <div className="text-2xl font-bold text-gray-900">{filteredParkings.length}</div>
-    </CardContent>
-  </Card>
-
-  <Card>
-    <CardHeader className="pb-2">
-      <CardTitle className="text-sm font-medium text-gray-600 flex items-center gap-2">
-        <Car className="h-4 w-4" />
-        Total Spots
-      </CardTitle>
-    </CardHeader>
-    <CardContent>
-      <div className="text-2xl font-bold text-gray-900">{totalSpots}</div>
-    </CardContent>
-  </Card>
-
-  <Card>
-    <CardHeader className="pb-2">
-      <CardTitle className="text-sm font-medium text-gray-600 flex items-center gap-2">
-        <Clock className="h-4 w-4" />
-        Occupancy Rate
-      </CardTitle>
-    </CardHeader>
-    <CardContent>
-      <div className="text-2xl font-bold text-purple-600">{occupancyRate}%</div>
-    </CardContent>
-  </Card>
-
-  <Card>
-    <CardHeader className="pb-2">
-      <CardTitle className="text-sm font-medium text-gray-600 flex items-center gap-2">
-        
-        Total Revenue
-      </CardTitle>
-    </CardHeader>
-    <CardContent>
-      <div className="text-2xl font-bold text-green-600">
-        {totalRevenue.toFixed(2)} TND
-      </div>
-    </CardContent>
-  </Card>
+      ) : !myStore ? (
+        // No Store - Create Prompt
+        <div className="max-w-md mx-auto mt-20">
+          <Card className="text-center p-8">
+            <StoreIcon className="h-20 w-20 text-gray-400 mx-auto mb-4" />
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">{t('noStoreYet')}</h2>
+            <p className="text-gray-600 mb-6">{t('createYourFirstStore')}</p>
+            <Button 
+              onClick={() => window.location.href = '/owner/add-parking'}
+              className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600"
+            >
+              <Plus className="h-5 w-5 mr-2" />
+              {t('createStore')}
+            </Button>
+          </Card>
         </div>
-
-        {/* Filters Card */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Filters</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-col md:flex-row gap-4">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                <Input
-                  placeholder="Search parkings..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10"
-                />
-              </div>
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-40">
-                  <SelectValue placeholder="Filter by status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Status</SelectItem>
-                  <SelectItem value="active">Active</SelectItem>
-                  <SelectItem value="inactive">Inactive</SelectItem>
-                  <SelectItem value="maintenance">Maintenance</SelectItem>
-                </SelectContent>
-              </Select>
-              <Select value={typeFilter} onValueChange={setTypeFilter}>
-                <SelectTrigger className="w-40">
-                  <SelectValue placeholder="Filter by type" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Types</SelectItem>
-                  <SelectItem value="public">Public</SelectItem>
-                  <SelectItem value="private">Private</SelectItem>
-                  <SelectItem value="restricted">Restricted</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </CardContent>
-        </Card>
-        {/* Parkings List */}
-        {/* Parkings Table */}
-<Card>
-  <CardHeader>
-    <CardTitle>Parkings ({filteredParkings.length})</CardTitle>
-  </CardHeader>
-  <CardContent>
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Parking Details</TableHead>
-          <TableHead>Capacity</TableHead>
-          <TableHead>Rate</TableHead>
-          <TableHead>Type</TableHead>
-          <TableHead>Status</TableHead>
-          <TableHead>Actions</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {filteredParkings .slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map((parking) => (
-          
-          <TableRow key={parking.id}>
-            <TableCell>
-              <div>
-                <div className="font-medium text-gray-900">{parking.name}</div>
-                <div className="text-sm text-gray-500 flex items-center gap-1">
-                  <MapPin className="h-3 w-3" />
-                  {parking.address}
-                </div>
-              </div>
-            </TableCell>
-
-            <TableCell>
-              <div className="text-sm">
-                <div className={`font-medium ${getOccupancyColor(parking.availableSpots, parking.totalSpots)}`}>
-                  {parking.availableSpots}/{parking.totalSpots}
-                </div>
-                <div className="text-gray-500">available</div>
-              </div>
-            </TableCell>
-
-            <TableCell>{parking.hourlyRate} TND/hr</TableCell>
-
-            <TableCell>
-              <Badge className={`${getTypeBadgeColor(parking.type.toLowerCase())} w-fit`}>
-                {parking.type}
-              </Badge>
-            </TableCell>
-
-            <TableCell>
-              <Badge className={`${getStatusBadgeColor(parking.status.toLowerCase())} w-fit`}>
-                {parking.status}
-              </Badge>
-            </TableCell>
-
-            <TableCell>
-              <div className="flex gap-2">
-                <Button 
-  variant="outline" 
-  size="sm"
-  onClick={() => handleViewParking(parking.id)}
->
-  <Eye className="h-4 w-4" />
-</Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleEditParking(parking.id)}
-                >
-                  <Edit2 className="h-4 w-4" />
-                </Button>
-                {isEditOpen && selectedParking && (
-  <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
-    <div className="bg-white rounded-lg p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto">
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-900">Edit Parking</h2>
-        <button
-          onClick={() => setIsEditOpen(false)}
-          className="text-gray-400 hover:text-gray-600 text-2xl"
-        >
-          ×
-        </button>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Basic Information */}
-        <div className="space-y-4">
-          <div className="bg-gray-50 rounded-lg p-4">
-            <h3 className="text-lg font-semibold mb-4 text-blue-600">Basic Information</h3>
-            
-            <div className="space-y-3">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Parking Name *
-                </label>
-                <input
-                  type="text"
-                  value={formData.name || ""}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  placeholder="Parking Name"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Description
-                </label>
-                <textarea
-                  value={formData.description || ""}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  placeholder="Brief description..."
-                  rows={3}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Parking Type *
-                </label>
-                <select
-                  value={formData.type || "PUBLIC"}
-                  onChange={(e) => setFormData({ ...formData, type: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                >
-                  <option value="PUBLIC">Public</option>
-                  <option value="PRIVATE">Private</option>
-                  <option value="STREET">Street</option>
-                  <option value="GARAGE">Garage</option>
-                  <option value="LOT">Lot</option>
-                </select>
-              </div>
-            </div>
+      ) : (
+        // Store Profile
+        <div className="max-w-2xl mx-auto space-y-4">
+          {/* Header */}
+          <div className="text-center mb-6">
+            <h1 className="text-3xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent mb-2">
+              {t('myStore')}
+            </h1>
+            <p className="text-gray-600 text-sm">{t('manageYourStoreProfile')}</p>
           </div>
 
-          {/* Contact Information */}
-          <div className="bg-gray-50 rounded-lg p-4">
-            <h3 className="text-lg font-semibold mb-4 text-green-600">Contact Information</h3>
-            
-            <div className="space-y-3">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Phone Number
-                </label>
-                <input
-                  type="tel"
-                  value={formData.phoneNumber || ""}
-                  onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })}
-                  placeholder="+216 XX XXX XXX"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Email
-                </label>
-                <input
-                  type="email"
-                  value={formData.email || ""}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  placeholder="contact@parking.com"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Capacity & Pricing */}
-        <div className="space-y-4">
-          <div className="bg-gray-50 rounded-lg p-4">
-            <h3 className="text-lg font-semibold mb-4 text-purple-600">Capacity & Pricing</h3>
-            
-            <div className="space-y-3">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Total Spots *
-                </label>
-                <input
-                  type="number"
-                  value={formData.totalSpots || 0}
-                  onChange={(e) => setFormData({ ...formData, totalSpots: Number(e.target.value) })}
-                  placeholder="Total Spots"
-                  min="1"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Available Spots
-                </label>
-                <input
-                  type="number"
-                  value={formData.availableSpots || 0}
-                  onChange={(e) => setFormData({ ...formData, availableSpots: Number(e.target.value) })}
-                  placeholder="Available Spots"
-                  min="0"
-                  max={formData.totalSpots || 0}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Hourly Rate ($)
-                  </label>
-                  <input
-                    type="number"
-                    value={formData.hourlyRate || 0}
-                    onChange={(e) => setFormData({ ...formData, hourlyRate: Number(e.target.value) })}
-                    placeholder="Hourly Rate"
-                    step="0.01"
-                    min="0"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          {/* Store Profile Card */}
+          <Card className="overflow-hidden shadow-xl border-2">
+            {/* Cover Image with Category Badge */}
+            <div className="relative">
+              {myStore.logoUrl ? (
+                <div className="h-48 bg-gradient-to-r from-purple-400 to-pink-400 overflow-hidden">
+                  <img
+                    src={myStore.logoUrl}
+                    alt={myStore.name}
+                    className="w-full h-full object-cover"
                   />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Daily Rate ($)
-                  </label>
-                  <input
-                    type="number"
-                    value={formData.dailyRate || 0}
-                    onChange={(e) => setFormData({ ...formData, dailyRate: Number(e.target.value) })}
-                    placeholder="Daily Rate"
-                    step="0.01"
-                    min="0"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Operating Hours */}
-          <div className="bg-gray-50 rounded-lg p-4">
-            <h3 className="text-lg font-semibold mb-4 text-orange-600">Operating Hours</h3>
-            
-            <div className="space-y-3">
-              <div className="flex items-center space-x-2 mb-3">
-                <input
-                  type="checkbox"
-                  checked={formData.is24Hours || false}
-                  onChange={(e) => setFormData({ ...formData, is24Hours: e.target.checked })}
-                  className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                />
-                <label className="text-sm font-medium text-gray-700">Open 24 Hours</label>
-              </div>
-
-              {!formData.is24Hours && (
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Opening Time
-                    </label>
-                    <input
-                      type="time"
-                      value={formData.openingTime || ""}
-                      onChange={(e) => setFormData({ ...formData, openingTime: e.target.value })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Closing Time
-                    </label>
-                    <input
-                      type="time"
-                      value={formData.closingTime || ""}
-                      onChange={(e) => setFormData({ ...formData, closingTime: e.target.value })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Features & Amenities */}
-          <div className="bg-gray-50 rounded-lg p-4">
-            <h3 className="text-lg font-semibold mb-4 text-teal-600">Features & Amenities</h3>
-            
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex items-center space-x-2">
-                <input
-                  type="checkbox"
-                  checked={formData.hasSecurity || false}
-                  onChange={(e) => setFormData({ ...formData, hasSecurity: e.target.checked })}
-                  className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                />
-                <label className="text-sm text-gray-700">Security</label>
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <input
-                  type="checkbox"
-                  checked={formData.hasEvCharging || false}
-                  onChange={(e) => setFormData({ ...formData, hasEvCharging: e.target.checked })}
-                  className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                />
-                <label className="text-sm text-gray-700">EV Charging</label>
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <input
-                  type="checkbox"
-                  checked={formData.hasDisabledAccess || false}
-                  onChange={(e) => setFormData({ ...formData, hasDisabledAccess: e.target.checked })}
-                  className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                />
-                <label className="text-sm text-gray-700">Wheelchair Access</label>
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <input
-                  type="checkbox"
-                  checked={formData.hasRoof || false}
-                  onChange={(e) => setFormData({ ...formData, hasRoof: e.target.checked })}
-                  className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                />
-                <label className="text-sm text-gray-700">Covered Parking</label>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Action Buttons */}
-      <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-gray-200">
-        <button
-          onClick={() => setIsEditOpen(false)}
-          className="px-6 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 transition-colors"
-        >
-          Cancel
-        </button>
-        <button
-          onClick={handleUpdateParking}
-          className="px-6 py-2 bg-gradient-to-r from-blue-500 to-teal-500 text-white rounded-md font-medium hover:from-blue-600 hover:to-teal-600 transition-all duration-200"
-        >
-          Save Changes
-        </button>
-      </div>
-    </div>
-  </div>
-)}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleDeleteParking(parking.id)}
-                  className="text-red-600 hover:text-red-700"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </div>
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
-
-    {/* Pagination Controls */}
-    <div className="flex justify-between items-center mt-4">
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-        disabled={currentPage === 1}
-      >
-        Previous
-      </Button>
-      <span>
-        Page {currentPage} of {Math.ceil(filteredParkings.length / itemsPerPage)}
-      </span>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() =>
-          setCurrentPage((prev) =>
-            prev < Math.ceil(filteredParkings.length / itemsPerPage)
-              ? prev + 1
-              : prev
-          )
-        }
-        disabled={currentPage === Math.ceil(filteredParkings.length / itemsPerPage)}
-      >
-        Next
-      </Button>
-    </div>
-  </CardContent>
-</Card>
-
-      </div>
-      {/* View Modal */}
-{isViewOpen && viewParking && (
-  <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
-    <div className="bg-white rounded-lg p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto">
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-900">Parking Details</h2>
-        <button
-          onClick={() => setIsViewOpen(false)}
-          className="text-gray-400 hover:text-gray-600 text-2xl"
-        >
-          ×
-        </button>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Basic Information */}
-        <div className="space-y-4">
-          <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
-            <h3 className="text-lg font-semibold mb-4 text-blue-700 flex items-center gap-2">
-              <MapPin className="h-5 w-5" />
-              Basic Information
-            </h3>
-            
-            <div className="space-y-3">
-              <div>
-                <label className="block text-sm font-medium text-gray-600 mb-1">
-                  Parking Name
-                </label>
-                <p className="text-gray-900 font-medium">{viewParking.name}</p>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-600 mb-1">
-                  Address
-                </label>
-                <p className="text-gray-900">{viewParking.address}</p>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-600 mb-1">
-                  Description
-                </label>
-                <p className="text-gray-900">{viewParking.description || 'No description provided'}</p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-sm font-medium text-gray-600 mb-1">
-                    Type
-                  </label>
-                  <Badge className={`${getTypeBadgeColor(viewParking.type.toLowerCase())} w-fit`}>
-                    {viewParking.type}
-                  </Badge>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-600 mb-1">
-                    Status
-                  </label>
-                  <Badge className={`${getStatusBadgeColor(viewParking.status.toLowerCase())} w-fit`}>
-                    {viewParking.status}
-                  </Badge>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Contact Information */}
-          <div className="bg-green-50 rounded-lg p-4 border border-green-200">
-            <h3 className="text-lg font-semibold mb-4 text-green-700">Contact Information</h3>
-            
-            <div className="space-y-3">
-              <div>
-                <label className="block text-sm font-medium text-gray-600 mb-1">
-                  Phone Number
-                </label>
-                <p className="text-gray-900">{viewParking.phoneNumber || 'Not provided'}</p>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-600 mb-1">
-                  Email
-                </label>
-                <p className="text-gray-900">{viewParking.email || 'Not provided'}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Location */}
-          <div className="bg-purple-50 rounded-lg p-4 border border-purple-200">
-            <h3 className="text-lg font-semibold mb-4 text-purple-700">Location</h3>
-            
-            <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-sm font-medium text-gray-600 mb-1">
-                    Latitude
-                  </label>
-                  <p className="text-gray-900 font-mono text-sm">{viewParking.latitude}</p>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-600 mb-1">
-                    Longitude
-                  </label>
-                  <p className="text-gray-900 font-mono text-sm">{viewParking.longitude}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Right Column */}
-        <div className="space-y-4">
-          {/* Capacity & Pricing */}
-          <div className="bg-orange-50 rounded-lg p-4 border border-orange-200">
-            <h3 className="text-lg font-semibold mb-4 text-orange-700 flex items-center gap-2">
-              <Car className="h-5 w-5" />
-              Capacity & Pricing
-            </h3>
-            
-            <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-sm font-medium text-gray-600 mb-1">
-                    Total Spots
-                  </label>
-                  <p className="text-2xl font-bold text-gray-900">{viewParking.totalSpots}</p>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-600 mb-1">
-                    Available Spots
-                  </label>
-                  <p className={`text-2xl font-bold ${getOccupancyColor(viewParking.availableSpots, viewParking.totalSpots)}`}>
-                    {viewParking.availableSpots}
-                  </p>
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-orange-200">
-                <label className="block text-sm font-medium text-gray-600 mb-1">
-                  Occupancy Rate
-                </label>
-                <div className="flex items-center gap-2">
-                  <div className="flex-1 bg-gray-200 rounded-full h-3">
-                    <div 
-                      className="bg-gradient-to-r from-green-500 to-orange-500 h-3 rounded-full transition-all"
-                      style={{ width: `${((viewParking.totalSpots - viewParking.availableSpots) / viewParking.totalSpots * 100)}%` }}
-                    />
-                  </div>
-                  <span className="text-sm font-medium">
-                    {((viewParking.totalSpots - viewParking.availableSpots) / viewParking.totalSpots * 100).toFixed(0)}%
-                  </span>
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-orange-200">
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-600 mb-1">
-                      Hourly Rate
-                    </label>
-                    <p className="text-xl font-bold text-green-600 flex items-center gap-1">
-                      <DollarSign className="h-5 w-5" />
-                      {viewParking.hourlyRate} TND
-                    </p>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-600 mb-1">
-                      Daily Rate
-                    </label>
-                    <p className="text-xl font-bold text-green-600 flex items-center gap-1">
-                      <DollarSign className="h-5 w-5" />
-                      {viewParking.dailyRate || 'N/A'} TND
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Operating Hours */}
-          <div className="bg-indigo-50 rounded-lg p-4 border border-indigo-200">
-            <h3 className="text-lg font-semibold mb-4 text-indigo-700 flex items-center gap-2">
-              <Clock className="h-5 w-5" />
-              Operating Hours
-            </h3>
-            
-            <div className="space-y-3">
-              {viewParking.is24Hours ? (
-                <div className="bg-green-100 border border-green-300 rounded-md p-3">
-                  <p className="text-green-800 font-semibold text-center">
-                    ✓ Open 24 Hours
-                  </p>
                 </div>
               ) : (
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-600 mb-1">
-                      Opening Time
-                    </label>
-                    <p className="text-gray-900 font-mono">{viewParking.openingTime || 'Not set'}</p>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-600 mb-1">
-                      Closing Time
-                    </label>
-                    <p className="text-gray-900 font-mono">{viewParking.closingTime || 'Not set'}</p>
-                  </div>
+                <div className="h-48 bg-gradient-to-r from-purple-400 to-pink-400 flex items-center justify-center">
+                  <StoreIcon className="h-20 w-20 text-white opacity-50" />
                 </div>
               )}
+
+              {/* Category Badge */}
+              <div className="absolute top-4 left-4">
+                <Badge className={`${getCategoryColor(myStore.category)} border text-base px-3 py-1`}>
+                  {getCategoryIcon(myStore.category)} {t(myStore.category.toLowerCase())}
+                </Badge>
+              </div>
+
+              {/* Status Badge */}
+              <div className="absolute top-4 right-4">
+                <Badge className={`${
+                  myStore.status === 'ACTIVE' 
+                    ? 'bg-green-500 text-white' 
+                    : 'bg-gray-500 text-white'
+                } px-3 py-1 text-sm`}>
+                  {myStore.status}
+                </Badge>
+              </div>
+              {/* Add this in the store profile card, after the status badge */}
+{myStore.subscriptionExpiresAt && (
+  <div className={`mt-4 p-3 rounded-lg border-2 ${
+    myStore.hasActiveSubscription 
+      ? 'bg-green-50 border-green-200' 
+      : 'bg-red-50 border-red-200'
+  }`}>
+    <div className="flex items-center gap-2 mb-1">
+      <Calendar className="h-4 w-4" />
+      <span className="text-xs font-bold">
+        {myStore.hasActiveSubscription ? t('subscriptionActive') : t('subscriptionExpired')}
+      </span>
+    </div>
+    <p className="text-xs text-gray-600">
+      {t('expiresOn')}: {new Date(myStore.subscriptionExpiresAt).toLocaleDateString()}
+    </p>
+    {!myStore.hasActiveSubscription && (
+      <p className="text-xs text-red-600 mt-1 font-medium">
+        ⚠️ {t('contactSupportToRenew')}
+      </p>
+    )}
+  </div>
+)}
+
+              {/* Delete Button */}
+              <button
+                onClick={() => handleDeleteStore(myStore)}
+                className="absolute bottom-4 right-4 bg-red-500 hover:bg-red-600 text-white p-3 rounded-full shadow-lg transition-all"
+                title={t('deleteStore')}
+              >
+                <Trash2 className="h-5 w-5" />
+              </button>
+            </div>
+
+            <CardContent className="p-6">
+              {/* Store Name */}
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">{myStore.name}</h2>
+              
+              {/* Description */}
+              {myStore.description && (
+                <p className="text-gray-600 mb-6 leading-relaxed">{myStore.description}</p>
+              )}
+
+              {/* Details Grid */}
+              <div className="space-y-4 mb-6">
+                {/* Address */}
+                <div className="flex items-start gap-3 p-3 bg-purple-50 rounded-lg">
+                  <MapPin className="h-5 w-5 text-purple-600 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="text-xs font-medium text-purple-900 mb-1">{t('address')}</p>
+                    <p className="text-sm text-gray-700">{myStore.address}</p>
+                  </div>
+                </div>
+
+                {/* Phone */}
+                {myStore.phoneNumber && (
+                  <div className="flex items-start gap-3 p-3 bg-green-50 rounded-lg">
+                    <Phone className="h-5 w-5 text-green-600 mt-0.5 flex-shrink-0" />
+                    <div>
+                      <p className="text-xs font-medium text-green-900 mb-1">{t('phone')}</p>
+                      <a href={`tel:${myStore.phoneNumber}`} className="text-sm text-gray-700 hover:text-green-600">
+                        {myStore.phoneNumber}
+                      </a>
+                    </div>
+                  </div>
+                )}
+
+                {/* Email */}
+                {myStore.email && (
+                  <div className="flex items-start gap-3 p-3 bg-blue-50 rounded-lg">
+                    <Mail className="h-5 w-5 text-blue-600 mt-0.5 flex-shrink-0" />
+                    <div>
+                      <p className="text-xs font-medium text-blue-900 mb-1">{t('email')}</p>
+                      <a href={`mailto:${myStore.email}`} className="text-sm text-gray-700 hover:text-blue-600">
+                        {myStore.email}
+                      </a>
+                    </div>
+                  </div>
+                )}
+
+                {/* Operating Hours */}
+                <div className="flex items-start gap-3 p-3 bg-orange-50 rounded-lg">
+                  <Clock className="h-5 w-5 text-orange-600 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="text-xs font-medium text-orange-900 mb-1">{t('operatingHours')}</p>
+                    {myStore.is24Hours ? (
+                      <p className="text-sm font-medium text-green-600">{t('open24Hours')}</p>
+                    ) : (
+                      <p className="text-sm text-gray-700">
+                        {myStore.openingTime} - {myStore.closingTime}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Action Button */}
+              <Button
+                onClick={() => handleAddPromotion(myStore)}
+                className="w-full bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white py-6 text-lg font-semibold shadow-lg"
+              >
+                <Plus className="h-6 w-6 mr-2" />
+                {t('addPromotion')}
+              </Button>
+            </CardContent>
+          </Card>
+
+         {/* Quick Actions */}
+   <Button
+  variant="outline"
+  onClick={() => handleEditStore(myStore)}
+  className="w-full py-6 border-2 hover:border-purple-500 hover:bg-purple-50"
+>
+  <Edit2 className="h-5 w-5 mr-2" />
+  {t('editStore')}
+</Button>
+        </div>
+      )}
+    </div>
+
+    {/* Delete Confirmation Modal - Keep as is */}
+    {showDeleteConfirm && storeToDelete && (
+      <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50 p-4">
+        <div className="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl">
+          <div className="flex items-center justify-center mb-4">
+            <div className="bg-red-100 p-3 rounded-full">
+              <Trash2 className="h-8 w-8 text-red-600" />
             </div>
           </div>
+          
+          <h2 className="text-2xl font-bold text-center text-gray-900 mb-2">
+            {t('deleteStore')}
+          </h2>
+          
+          <p className="text-center text-gray-600 mb-6">
+            {t('deleteStoreConfirm')} <strong>{storeToDelete.name}</strong>?
+          </p>
 
-          {/* Features & Amenities */}
-          <div className="bg-teal-50 rounded-lg p-4 border border-teal-200">
-            <h3 className="text-lg font-semibold mb-4 text-teal-700">Features & Amenities</h3>
-            
-            <div className="grid grid-cols-2 gap-3">
-              <div className={`flex items-center gap-2 p-2 rounded ${viewParking.hasSecurity ? 'bg-green-100' : 'bg-gray-100'}`}>
-                <div className={`w-2 h-2 rounded-full ${viewParking.hasSecurity ? 'bg-green-500' : 'bg-gray-400'}`} />
-                <span className="text-sm text-gray-700">Security</span>
+          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-6">
+            <p className="text-sm text-yellow-800">
+              ⚠️ {t('deleteStoreWarning')}
+            </p>
+          </div>
+
+          <div className="flex gap-3">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setShowDeleteConfirm(false);
+                setStoreToDelete(null);
+              }}
+              className="flex-1"
+            >
+              {t('cancel')}
+            </Button>
+            <Button
+              onClick={confirmDeleteStore}
+              className="flex-1 bg-red-500 hover:bg-red-600 text-white"
+            >
+              {t('delete')}
+            </Button>
+          </div>
+        </div>
+      </div>
+    )}
+
+      {/* Add Promotion Modal - Keep existing code */}
+      {isPromotionFormOpen && selectedStore && (
+        <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
+          <div className="bg-white rounded-2xl p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto shadow-2xl">
+            {/* Keep all existing promotion form code here */}
+            <div className="flex justify-between items-center mb-6">
+              <div>
+                <h2 className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+                  {t('addPromotion')}
+                </h2>
+                <p className="text-gray-600 text-sm mt-1">
+                  {t('for')} {selectedStore.name}
+                </p>
+              </div>
+              <button
+                onClick={() => setIsPromotionFormOpen(false)}
+                className="text-gray-400 hover:text-gray-600 text-3xl"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Left Column */}
+              <div className="space-y-4">
+                {/* Basic Info */}
+                <div className="bg-gradient-to-br from-purple-50 to-pink-50 rounded-xl p-5 border border-purple-200">
+                  <h3 className="text-lg font-bold mb-4 text-purple-700 flex items-center gap-2">
+                    <Tag className="h-5 w-5" />
+                    {t('promotionBasicInfo')}
+                  </h3>
+                  
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        {t('promotionTitle')} *
+                      </label>
+                      <Input
+                        value={promotionData.title || ''}
+                        onChange={(e) => setPromotionData({ ...promotionData, title: e.target.value })}
+                        placeholder={t('promotionTitlePlaceholder')}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        {t('productName')} *
+                      </label>
+                      <Input
+                        value={promotionData.productName || ''}
+                        onChange={(e) => setPromotionData({ ...promotionData, productName: e.target.value })}
+                        placeholder={t('productNamePlaceholder')}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        {t('description')}
+                      </label>
+                      <textarea
+                        value={promotionData.description || ''}
+                        onChange={(e) => setPromotionData({ ...promotionData, description: e.target.value })}
+                        placeholder={t('promotionDescPlaceholder')}
+                        rows={3}
+                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        {t('imageUrl')}
+                      </label>
+                      
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-3">
+                          <label className="cursor-pointer">
+                            <div className="flex items-center gap-2 px-4 py-2 bg-purple-100 text-purple-700 rounded-lg hover:bg-purple-200 transition-colors border border-purple-300">
+                              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                              </svg>
+                              <span className="text-sm font-medium">{t('uploadImage') || 'Upload Image'}</span>
+                            </div>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) {
+                                  if (file.size > 2 * 1024 * 1024) {
+                                    alert('Image size must be less than 2MB');
+                                    return;
+                                  }
+                                  
+                                  const reader = new FileReader();
+                                  reader.onloadend = () => {
+                                    const base64String = reader.result as string;
+                                    setPromotionData({ ...promotionData, imageUrl: base64String });
+                                  };
+                                  reader.readAsDataURL(file);
+                                }
+                              }}
+                            />
+                          </label>
+                          
+                          {promotionData.imageUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setPromotionData({ ...promotionData, imageUrl: '' })}
+                              className="text-red-600 hover:text-red-800 text-sm font-medium"
+                            >
+                              {t('remove') || 'Remove'}
+                            </button>
+                          )}
+                        </div>
+
+                        {promotionData.imageUrl && (
+                          <div className="relative w-full h-48 bg-gray-100 rounded-lg overflow-hidden border-2 border-purple-200">
+                            <img
+                              src={promotionData.imageUrl}
+                              alt="Preview"
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Timing */}
+                <div className="bg-gradient-to-br from-blue-50 to-cyan-50 rounded-xl p-5 border border-blue-200">
+                  <h3 className="text-lg font-bold mb-4 text-blue-700 flex items-center gap-2">
+                    <Calendar className="h-5 w-5" />
+                    {t('promotionTiming')}
+                  </h3>
+                  
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        {t('startTime')} *
+                      </label>
+                      <Input
+                        type="datetime-local"
+                        value={promotionData.startTime || ''}
+                        onChange={(e) => setPromotionData({ ...promotionData, startTime: e.target.value })}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        {t('endTime')} *
+                      </label>
+                      <Input
+                        type="datetime-local"
+                        value={promotionData.endTime || ''}
+                        onChange={(e) => setPromotionData({ ...promotionData, endTime: e.target.value })}
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
 
-              <div className={`flex items-center gap-2 p-2 rounded ${viewParking.hasEvCharging ? 'bg-green-100' : 'bg-gray-100'}`}>
-                <div className={`w-2 h-2 rounded-full ${viewParking.hasEvCharging ? 'bg-green-500' : 'bg-gray-400'}`} />
-                <span className="text-sm text-gray-700">EV Charging</span>
-              </div>
+              {/* Right Column */}
+              <div className="space-y-4">
+                {/* Pricing */}
+                <div className="bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl p-5 border border-green-200">
+                  <h3 className="text-lg font-bold mb-4 text-green-700 flex items-center gap-2">
+                    <DollarSign className="h-5 w-5" />
+                    {t('pricing')}
+                  </h3>
+                  
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        {t('initialPrice')} * (TND)
+                      </label>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        value={promotionData.initialPrice || ''}
+                        onChange={(e) => setPromotionData({ ...promotionData, initialPrice: parseFloat(e.target.value) })}
+                        placeholder="0.00"
+                      />
+                    </div>
 
-              <div className={`flex items-center gap-2 p-2 rounded ${viewParking.hasDisabledAccess ? 'bg-green-100' : 'bg-gray-100'}`}>
-                <div className={`w-2 h-2 rounded-full ${viewParking.hasDisabledAccess ? 'bg-green-500' : 'bg-gray-400'}`} />
-                <span className="text-sm text-gray-700">Wheelchair Access</span>
-              </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        {t('discountType')}
+                      </label>
+                      <div className="flex gap-2 mb-3">
+                        <Button
+                          type="button"
+                          variant={discountType === 'percent' ? 'default' : 'outline'}
+                          onClick={() => setDiscountType('percent')}
+                          className="flex-1"
+                        >
+                          <Percent className="h-4 w-4 mr-1" />
+                          {t('percentage')}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant={discountType === 'newPrice' ? 'default' : 'outline'}
+                          onClick={() => setDiscountType('newPrice')}
+                          className="flex-1"
+                        >
+                          <DollarSign className="h-4 w-4 mr-1" />
+                          {t('newPrice')}
+                        </Button>
+                      </div>
 
-              <div className={`flex items-center gap-2 p-2 rounded ${viewParking.hasRoof ? 'bg-green-100' : 'bg-gray-100'}`}>
-                <div className={`w-2 h-2 rounded-full ${viewParking.hasRoof ? 'bg-green-500' : 'bg-gray-400'}`} />
-                <span className="text-sm text-gray-700">Covered Parking</span>
+                      {discountType === 'percent' ? (
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            {t('discountPercent')} *
+                          </label>
+                          <Input
+                            type="number"
+                            step="0.01"
+                            value={promotionData.discountPercent || ''}
+                            onChange={(e) => handleDiscountChange(parseFloat(e.target.value))}
+                            placeholder="20"
+                          />
+                        </div>
+                      ) : (
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            {t('newPrice')} * (TND)
+                          </label>
+                          <Input
+                            type="number"
+                            step="0.01"
+                            value={promotionData.newPrice || ''}
+                            onChange={(e) => handleDiscountChange(parseFloat(e.target.value))}
+                            placeholder="0.00"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Quantity Settings */}
+                <div className="bg-gradient-to-br from-orange-50 to-amber-50 rounded-xl p-5 border border-orange-200">
+                  <h3 className="text-lg font-bold mb-4 text-orange-700">
+                    {t('quantitySettings')}
+                  </h3>
+                  
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="checkbox"
+                        checked={promotionData.isLimited || false}
+                        onChange={(e) => setPromotionData({ ...promotionData, isLimited: e.target.checked })}
+                        className="w-5 h-5 rounded border-gray-300 text-purple-600 focus:ring-purple-500"
+                      />
+                      <label className="text-sm font-medium text-gray-700">
+                        {t('limitedQuantity')}
+                      </label>
+                    </div>
+
+                    {promotionData.isLimited && (
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          {t('availableQuantity')} *
+                        </label>
+                        <Input
+                          type="number"
+                          value={promotionData.quantity || ''}
+                          onChange={(e) => setPromotionData({ ...promotionData, quantity: parseInt(e.target.value) })}
+                          placeholder="10"
+                          min="1"
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Map Settings */}
+                <div className="bg-gradient-to-br from-purple-50 to-pink-50 rounded-xl p-5 border border-purple-200">
+                  <h3 className="text-lg font-bold mb-4 text-purple-700">
+                    {t('mapSettings')}
+                  </h3>
+                  
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="checkbox"
+                      checked={promotionData.isDefault || false}
+                      onChange={(e) => setPromotionData({ ...promotionData, isDefault: e.target.checked })}
+                      className="w-5 h-5 rounded border-gray-300 text-purple-600 focus:ring-purple-500"
+                    />
+                    <label className="text-sm font-medium text-gray-700">
+                      {t('showAsDefaultOnMap')}
+                    </label>
+                  </div>
+                  <p className="text-xs text-gray-500 mt-2 ml-8">
+                    {t('defaultPromotionDesc')}
+                  </p>
+                </div>
               </div>
             </div>
+
+            {/* Action Buttons */}
+            <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-gray-200">
+              <Button
+                variant="outline"
+                onClick={() => setIsPromotionFormOpen(false)}
+              >
+                {t('cancel')}
+              </Button>
+              <Button
+                onClick={handleCreatePromotion}
+                className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600"
+              >
+                {t('createPromotion')}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Edit Store Modal */}
+{isEditFormOpen && myStore && (
+  <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50 p-4">
+    <div className="bg-white rounded-2xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl">
+      {/* Header */}
+      <div className="flex justify-between items-center mb-6">
+        <div>
+          <h2 className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+            {t('editStore')}
+          </h2>
+          <p className="text-gray-600 text-sm mt-1">{myStore.name}</p>
+        </div>
+        <button
+          onClick={() => setIsEditFormOpen(false)}
+          className="text-gray-400 hover:text-gray-600 text-3xl"
+        >
+          ×
+        </button>
+      </div>
+
+      {/* Form Content */}
+      <div className="space-y-6">
+        {/* Basic Information */}
+        <div className="bg-gradient-to-br from-purple-50 to-pink-50 rounded-xl p-5 border border-purple-200">
+          <h3 className="text-lg font-bold mb-4 text-purple-700 flex items-center gap-2">
+            <StoreIcon className="h-5 w-5" />
+            {t('basicInformation')}
+          </h3>
+          
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                {t('storeName')} *
+              </label>
+              <Input
+                value={editStoreData.name || ''}
+                onChange={(e) => setEditStoreData({ ...editStoreData, name: e.target.value })}
+                placeholder={t('storeNamePlaceholder')}
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                {t('description')}
+              </label>
+              <textarea
+                value={editStoreData.description || ''}
+                onChange={(e) => setEditStoreData({ ...editStoreData, description: e.target.value })}
+                placeholder={t('storeDescPlaceholder')}
+                rows={3}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                {t('category')} *
+              </label>
+              <Select 
+                value={editStoreData.category} 
+                onValueChange={(value) => setEditStoreData({ ...editStoreData, category: value as any })}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="RESTAURANT">{t('restaurant')}</SelectItem>
+                  <SelectItem value="CAFE">{t('cafe')}</SelectItem>
+                  <SelectItem value="CLOTHING">{t('clothing')}</SelectItem>
+                  <SelectItem value="SUPERMARKET">{t('supermarket')}</SelectItem>
+                  <SelectItem value="GYM">{t('gym')}</SelectItem>
+                  <SelectItem value="SERVICES">{t('services')}</SelectItem>
+                  <SelectItem value="FURNITURE">{t('furniture')}</SelectItem>
+                  <SelectItem value="BEAUTY">{t('beauty')}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                {t('logoUrl')}
+              </label>
+              
+              <div className="space-y-3">
+                <div className="flex items-center gap-3">
+                  <label className="cursor-pointer">
+                    <div className="flex items-center gap-2 px-4 py-2 bg-purple-100 text-purple-700 rounded-lg hover:bg-purple-200 transition-colors border border-purple-300">
+                      <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                      </svg>
+                      <span className="text-sm font-medium">{t('uploadLogo')}</span>
+                    </div>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          if (file.size > 2 * 1024 * 1024) {
+                            alert('Image size must be less than 2MB');
+                            return;
+                          }
+                          
+                          const reader = new FileReader();
+                          reader.onloadend = () => {
+                            const base64String = reader.result as string;
+                            setEditStoreData({ ...editStoreData, logoUrl: base64String });
+                          };
+                          reader.readAsDataURL(file);
+                        }
+                      }}
+                    />
+                  </label>
+                  
+                  {editStoreData.logoUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setEditStoreData({ ...editStoreData, logoUrl: '' })}
+                      className="text-red-600 hover:text-red-800 text-sm font-medium"
+                    >
+                      {t('remove')}
+                    </button>
+                  )}
+                </div>
+
+                {editStoreData.logoUrl && (
+                  <div className="relative w-full h-32 bg-gray-100 rounded-lg overflow-hidden border-2 border-purple-200">
+                    <img
+                      src={editStoreData.logoUrl}
+                      alt="Logo Preview"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Location */}
+        <div className="bg-gradient-to-br from-blue-50 to-cyan-50 rounded-xl p-5 border border-blue-200">
+          <h3 className="text-lg font-bold mb-4 text-blue-700 flex items-center gap-2">
+            <MapPin className="h-5 w-5" />
+            {t('location')}
+          </h3>
+          
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                {t('address')} *
+              </label>
+              <Input
+                value={editStoreData.address || ''}
+                onChange={(e) => setEditStoreData({ ...editStoreData, address: e.target.value })}
+                placeholder={t('addressPlaceholder')}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  {t('latitude')} *
+                </label>
+                <Input
+                  type="number"
+                  step="0.000001"
+                  value={editStoreData.latitude || ''}
+                  onChange={(e) => setEditStoreData({ ...editStoreData, latitude: parseFloat(e.target.value) })}
+                  placeholder="36.8065"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  {t('longitude')} *
+                </label>
+                <Input
+                  type="number"
+                  step="0.000001"
+                  value={editStoreData.longitude || ''}
+                  onChange={(e) => setEditStoreData({ ...editStoreData, longitude: parseFloat(e.target.value) })}
+                  placeholder="10.1815"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Contact Information */}
+        <div className="bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl p-5 border border-green-200">
+          <h3 className="text-lg font-bold mb-4 text-green-700 flex items-center gap-2">
+            <Phone className="h-5 w-5" />
+            {t('contactInformation')}
+          </h3>
+          
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                {t('phoneNumber')}
+              </label>
+              <Input
+                type="tel"
+                value={editStoreData.phoneNumber || ''}
+                onChange={(e) => setEditStoreData({ ...editStoreData, phoneNumber: e.target.value })}
+                placeholder="+216 XX XXX XXX"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                {t('email')}
+              </label>
+              <Input
+                type="email"
+                value={editStoreData.email || ''}
+                onChange={(e) => setEditStoreData({ ...editStoreData, email: e.target.value })}
+                placeholder="store@example.com"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Operating Hours */}
+        <div className="bg-gradient-to-br from-orange-50 to-amber-50 rounded-xl p-5 border border-orange-200">
+          <h3 className="text-lg font-bold mb-4 text-orange-700 flex items-center gap-2">
+            <Clock className="h-5 w-5" />
+            {t('operatingHours')}
+          </h3>
+          
+          <div className="space-y-4">
+            <div className="flex items-center gap-3">
+              <input
+                type="checkbox"
+                checked={editStoreData.is24Hours || false}
+                onChange={(e) => setEditStoreData({ ...editStoreData, is24Hours: e.target.checked })}
+                className="w-5 h-5 rounded border-gray-300 text-orange-600 focus:ring-orange-500"
+              />
+              <label className="text-sm font-medium text-gray-700">
+                {t('open24Hours')}
+              </label>
+            </div>
+            <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    {t('supportDelivery')}
+                  </label>
+                  <input
+                    type="checkbox"
+                    checked={editStoreData.isSupportDelivery || false}
+                    onChange={(e) => setEditStoreData({ ...editStoreData, isSupportDelivery: e.target.checked })}
+                    className="w-5 h-5 rounded border-gray-300 text-orange-600 focus:ring-orange-500"
+                  />
+                </div>
+            
+
+            {!editStoreData.is24Hours && (
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    {t('openingTime')}
+                  </label>
+                  <Input
+                    type="time"
+                    value={editStoreData.openingTime || ''}
+                    onChange={(e) => setEditStoreData({ ...editStoreData, openingTime: e.target.value })}
+                  />
+                </div>
+                 
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    {t('closingTime')}
+                  </label>
+                  <Input
+                    type="time"
+                    value={editStoreData.closingTime || ''}
+                    onChange={(e) => setEditStoreData({ ...editStoreData, closingTime: e.target.value })}
+                  />
+                </div>
+                
+              </div>
+            )}
           </div>
         </div>
       </div>
 
       {/* Action Buttons */}
-      <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-gray-200">
-        <button
-          onClick={() => {
-            setIsViewOpen(false);
-            handleEditParking(viewParking.id);
-          }}
-          className="px-6 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors"
+      <div className="flex gap-3 mt-6 pt-4 border-t border-gray-200">
+        <Button
+          variant="outline"
+          onClick={() => setIsEditFormOpen(false)}
+          className="flex-1"
         >
-          Edit Parking
-        </button>
-        <button
-          onClick={() => setIsViewOpen(false)}
-          className="px-6 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 transition-colors"
+          {t('cancel')}
+        </Button>
+        <Button
+          onClick={handleUpdateStore}
+          className="flex-1 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600"
         >
-          Close
-        </button>
+          {t('saveChanges')}
+        </Button>
       </div>
     </div>
   </div>
@@ -984,4 +1170,4 @@ const occupancyRate =
   );
 };
 
-export default AllParkings;
+export default AllStores;

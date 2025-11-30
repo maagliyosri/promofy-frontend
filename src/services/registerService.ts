@@ -40,3 +40,24 @@ export const registerAdmin = async (
   }
 };
 
+// Register admin
+export const registerOwner = async (
+  email: string,
+  password: string,
+  firstname: string,
+  lastname: string
+) => {
+  try {
+    const response = await axios.post(`${API_URL}/register`, {
+      email,
+      password,
+      firstname,
+      lastname,
+      roles: ["Owner"], // 👈 here we set Owner instead of USER
+    });
+    return response.data;
+  } catch (error: any) {
+    throw error.response?.data || { message: "Admin registration failed" };
+  }
+};
+
