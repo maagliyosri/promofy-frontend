@@ -10,6 +10,8 @@ import {
   User, 
   Mail, 
   Calendar, 
+  ChevronLeft,
+  ChevronRight,
   Heart, 
   Store, 
   Tag,
@@ -83,6 +85,11 @@ const [phoneNumber, setPhoneNumber] = useState('');
 const [address, setAddress] = useState('');
 const [showDeliveryModal, setShowDeliveryModal] = useState(false);
 const [hasDeliveryInfo, setHasDeliveryInfo] = useState(false);
+const [touchStart, setTouchStart] = useState(0);
+const [touchEnd, setTouchEnd] = useState(0);
+const [isTransitioning, setIsTransitioning] = useState(false);
+const [currentSlide, setCurrentSlide] = useState(0);
+const [slidesPerView, setSlidesPerView] = useState(1);
   
   // Review modal states
   const [showAddReview, setShowAddReview] = useState(false);
@@ -95,6 +102,65 @@ const [hasDeliveryInfo, setHasDeliveryInfo] = useState(false);
     fetchUserData();
   }, []);
 
+  useEffect(() => {
+  const updateSlidesPerView = () => {
+    const width = window.innerWidth;
+    if (width >= 1024) setSlidesPerView(3);      // Desktop: 3 items
+    else if (width >= 640) setSlidesPerView(2);  // Tablet: 2 items
+    else setSlidesPerView(1);                     // Mobile: 1 item
+  };
+
+  updateSlidesPerView();
+  window.addEventListener('resize', updateSlidesPerView);
+  return () => window.removeEventListener('resize', updateSlidesPerView);
+}, []);
+
+const totalSlides = Math.ceil(followedStores.length / slidesPerView);
+
+const goToSlide = (slideIndex: number) => {
+  if (isTransitioning) return;
+  setCurrentSlide(Math.max(0, Math.min(slideIndex, totalSlides - 1)));
+};
+
+const goToNext = () => {
+  if (currentSlide < totalSlides - 1) {
+    setIsTransitioning(true);
+    goToSlide(currentSlide + 1);
+    setTimeout(() => setIsTransitioning(false), 500);
+  }
+};
+
+const goToPrev = () => {
+  if (currentSlide > 0) {
+    setIsTransitioning(true);
+    goToSlide(currentSlide - 1);
+    setTimeout(() => setIsTransitioning(false), 500);
+  }
+};
+
+const handleTouchStart = (e: React.TouchEvent) => {
+  setTouchStart(e.targetTouches[0].clientX);
+  setTouchEnd(e.targetTouches[0].clientX);
+};
+
+const handleTouchMove = (e: React.TouchEvent) => {
+  setTouchEnd(e.targetTouches[0].clientX);
+};
+
+const handleTouchEnd = () => {
+  const swipeThreshold = 50;
+  const swipeDistance = touchStart - touchEnd;
+
+  if (Math.abs(swipeDistance) > swipeThreshold) {
+    if (swipeDistance > 0) goToNext();
+    else goToPrev();
+  }
+};
+useEffect(() => {
+  if (currentSlide >= totalSlides) {
+    setCurrentSlide(Math.max(0, totalSlides - 1));
+  }
+}, [totalSlides, currentSlide]);
   const fetchUserData = async () => {
     try {
       setLoading(true);
@@ -257,6 +323,7 @@ try {
 
     
   };
+  
 
   const handleDeleteReview = async (reviewId: number) => {
     try {
@@ -379,14 +446,7 @@ try {
                 {t('manageYourAccount') || 'Manage your account and preferences'}
               </p>
             </div>
-            <Button
-              variant="outline"
-              className="border-2 border-purple-300 hover:bg-purple-50"
-              onClick={() => navigate('/settings')}
-            >
-              <Settings className="h-4 w-4 md:h-5 md:w-5 md:mr-2" />
-              <span className="hidden md:inline">{t('settings') || 'Settings'}</span>
-            </Button>
+       
           </div>
 
           {/* User Info Card */}
@@ -571,64 +631,133 @@ try {
                   </Button>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
-                  {followedStores.map((store) => (
-                    <Card key={store.id} className="group hover:shadow-lg transition-all border-2 border-purple-100 hover:border-purple-300">
-                      <CardContent className="p-3 md:p-4">
-                        <div className="flex items-start justify-between mb-3">
-                          <div className="flex items-start gap-3">
-                            {store.logoUrl ? (
-                              <img
-                                src={store.logoUrl}
-                                alt={store.name}
-                                className="w-10 h-10 md:w-12 md:h-12 rounded-lg object-cover border-2 border-purple-200"
-                              />
-                            ) : (
-                              <div className={`w-10 h-10 md:w-12 md:h-12 rounded-lg bg-gradient-to-br ${getCategoryColor(store.category)} flex items-center justify-center text-lg md:text-xl`}>
-                                {getCategoryIcon(store.category)}
-                              </div>
-                            )}
-                            
-                            <div className="flex-1 min-w-0">
-                              <h4 className="font-bold text-sm md:text-base text-gray-900 mb-1 line-clamp-1">
-                                {store.name}
-                              </h4>
-                              <div className="flex items-center gap-1 text-xs text-gray-600 mb-1">
-                                <MapPin className="h-3 w-3 flex-shrink-0" />
-                                <span className="line-clamp-1">{store.address}</span>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <Badge variant="outline" className="text-xs">
-                                  <Heart className="h-2 w-2 md:h-3 md:w-3 mr-1 fill-current text-purple-500" />
-                                  {store.followerCount}
-                                </Badge>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
+                <div className="relative">
+  {/* Previous Button */}
+  {currentSlide > 0 && (
+    <button
+      onClick={goToPrev}
+      disabled={isTransitioning}
+      className="hidden lg:flex absolute left-0 top-1/2 -translate-y-1/2 -translate-x-5 bg-white hover:bg-purple-50 rounded-full p-3 shadow-xl z-20 transition-all border-2 border-purple-200 hover:border-purple-400 disabled:opacity-50"
+    >
+      <ChevronLeft className="h-5 w-5 text-purple-600" />
+    </button>
+  )}
 
-                        <div className="flex gap-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="flex-1 text-xs md:text-sm border-purple-200 hover:bg-purple-50"
-                            onClick={() => navigate('/map', { state: { focusStoreId: store.id } })}
-                          >
-                            {t('viewStore') || 'View'}
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="text-xs md:text-sm border-red-200 text-red-600 hover:bg-red-50"
-                            onClick={() => handleUnfollow(store.id)}
-                          >
-                            <X className="h-3 w-3 md:h-4 md:w-4" />
-                          </Button>
+  {/* Next Button */}
+  {currentSlide < totalSlides - 1 && (
+    <button
+      onClick={goToNext}
+      disabled={isTransitioning}
+      className="hidden lg:flex absolute right-0 top-1/2 -translate-y-1/2 translate-x-5 bg-white hover:bg-purple-50 rounded-full p-3 shadow-xl z-20 transition-all border-2 border-purple-200 hover:border-purple-400 disabled:opacity-50"
+    >
+      <ChevronRight className="h-5 w-5 text-purple-600" />
+    </button>
+  )}
+
+  {/* Carousel Container */}
+  <div 
+    className="overflow-hidden touch-pan-y"
+    onTouchStart={handleTouchStart}
+    onTouchMove={handleTouchMove}
+    onTouchEnd={handleTouchEnd}
+  >
+    <div 
+      className="flex transition-transform duration-500 ease-out"
+      style={{ transform: `translateX(-${currentSlide * 100}%)` }}
+    >
+      {Array.from({ length: totalSlides }).map((_, slideIndex) => (
+        <div
+          key={slideIndex}
+          className="w-full flex-shrink-0 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4"
+        >
+          {followedStores
+            .slice(slideIndex * slidesPerView, (slideIndex + 1) * slidesPerView)
+            .map((store) => (
+              <Card key={store.id} className="group hover:shadow-lg transition-all border-2 border-purple-100 hover:border-purple-300">
+                <CardContent className="p-3 md:p-4">
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="flex items-start gap-3">
+                      {store.logoUrl ? (
+                        <img
+                          src={store.logoUrl}
+                          alt={store.name}
+                          className="w-10 h-10 md:w-12 md:h-12 rounded-lg object-cover border-2 border-purple-200"
+                        />
+                      ) : (
+                        <div className={`w-10 h-10 md:w-12 md:h-12 rounded-lg bg-gradient-to-br ${getCategoryColor(store.category)} flex items-center justify-center text-lg md:text-xl`}>
+                          {getCategoryIcon(store.category)}
                         </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
+                      )}
+                      
+                      <div className="flex-1 min-w-0">
+                        <h4 className="font-bold text-sm md:text-base text-gray-900 mb-1 line-clamp-1">
+                          {store.name}
+                        </h4>
+                        <div className="flex items-center gap-1 text-xs text-gray-600 mb-1">
+                          <MapPin className="h-3 w-3 flex-shrink-0" />
+                          <span className="line-clamp-1">{store.address}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Badge variant="outline" className="text-xs">
+                            <Heart className="h-2 w-2 md:h-3 md:w-3 mr-1 fill-current text-purple-500" />
+                            {store.followerCount}
+                          </Badge>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="flex-1 text-xs md:text-sm border-purple-200 hover:bg-purple-50"
+                      onClick={() => navigate('/map', { state: { focusStoreId: store.id } })}
+                    >
+                      {t('viewStore') || 'View'}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="text-xs md:text-sm border-red-200 text-red-600 hover:bg-red-50"
+                      onClick={() => handleUnfollow(store.id)}
+                    >
+                      <X className="h-3 w-3 md:h-4 md:w-4" />
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+        </div>
+      ))}
+    </div>
+  </div>
+
+  {/* Pagination Dots */}
+  {totalSlides > 1 && (
+    <div className="flex justify-center items-center gap-2 mt-6">
+      {Array.from({ length: totalSlides }).map((_, index) => (
+        <button
+          key={index}
+          onClick={() => goToSlide(index)}
+          disabled={isTransitioning}
+          className={`transition-all rounded-full ${
+            index === currentSlide 
+              ? 'w-8 h-2 bg-purple-600' 
+              : 'w-2 h-2 bg-gray-300 hover:bg-purple-400'
+          }`}
+        />
+      ))}
+    </div>
+  )}
+
+  {/* Mobile Swipe Hint */}
+  {totalSlides > 1 && (
+    <div className="lg:hidden text-center mt-3">
+      <p className="text-xs text-gray-500">← Swipe to browse →</p>
+    </div>
+  )}
+</div>
               )}
             </CardContent>
           </Card>
@@ -770,9 +899,9 @@ try {
                                   <span>{deal.storeName}</span>
                                 </div>
                               </div>
-                              <Badge className={`${getStatusColor(deal.status)} text-xs`}>
-                                {deal.status}
-                              </Badge>
+                              <Badge className={`${getStatusColor(deal.status)}`}>
+                              {t(deal.status.toLowerCase())}
+                            </Badge>
                             </div>
 
                             <div className="flex flex-wrap items-center gap-2 md:gap-4 text-xs text-gray-500">
@@ -816,9 +945,7 @@ try {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm md:text-base text-gray-600 mb-4">
-            {t('manageNotifications') || 'Manage your notification preferences and following settings'}
-          </p>
+          
           <div className="flex flex-col sm:flex-row gap-3">
             <Button
               variant="outline"
@@ -828,14 +955,7 @@ try {
               <Heart className="h-4 w-4 mr-2" />
               {t('followMoreStores') || 'Follow More Stores'}
             </Button>
-            <Button
-              variant="outline"
-              className="flex-1 border-2 border-gray-200 hover:bg-gray-50"
-              onClick={() => navigate('/settings')}
-            >
-              <Settings className="h-4 w-4 mr-2" />
-              {t('accountSettings') || 'Account Settings'}
-            </Button>
+           
           </div>
         </CardContent>
       </Card>

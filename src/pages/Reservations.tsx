@@ -54,30 +54,41 @@ const PromotionDeals: React.FC = () => {
     }
   };
 
-  const handleCancelRequest = async (requestCode: string) => {
-    if (!window.confirm(t('confirmCancelRequest'))) return;
+const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+const [codeToCancel, setCodeToCancel] = useState<string | null>(null);
+const [showCancelSuccess, setShowCancelSuccess] = useState(false);
 
-    try {
-      setDeletingCode(requestCode);
-      const token = localStorage.getItem('token');
+const handleCancelRequest = async (requestCode: string) => {
+  setCodeToCancel(requestCode);
+  setShowCancelConfirm(true);
+};
 
-      await axios.delete(
-        `http://localhost:8080/api/v1/promotions/requests/${requestCode}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+const confirmCancel = async () => {
+  if (!codeToCancel) return;
 
-      // Remove from local state
-      setDeals(prev => prev.filter(deal => deal.requestCode !== requestCode));
+  try {
+    setDeletingCode(codeToCancel);
+    setShowCancelConfirm(false);
+    const token = localStorage.getItem('token');
 
-      // Show success message (you can use a toast library here)
-      alert(t('requestCancelledSuccessfully'));
-    } catch (err: any) {
-      console.error('Failed to cancel request:', err);
-      alert(err?.response?.data?.message || t('failedToCancelRequest'));
-    } finally {
-      setDeletingCode(null);
-    }
-  };
+    await axios.delete(
+      `http://localhost:8080/api/v1/promotions/requests/${codeToCancel}`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+
+    // Remove from local state
+    setDeals(prev => prev.filter(deal => deal.requestCode !== codeToCancel));
+
+    // Show success popup
+    setShowCancelSuccess(true);
+  } catch (err: any) {
+    console.error('Failed to cancel request:', err);
+    alert(err?.response?.data?.message || t('failedToCancelRequest'));
+  } finally {
+    setDeletingCode(null);
+    setCodeToCancel(null);
+  }
+};
 
   const getStatusColor = (status: string) => {
     switch (status.toUpperCase()) {
@@ -338,6 +349,81 @@ const PromotionDeals: React.FC = () => {
           </div>
         )}
       </div>
+      {/* Cancel Confirmation Popup */}
+{showCancelConfirm && (
+  <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black bg-opacity-50">
+    <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 md:p-8">
+      <div className="text-center">
+        <div className="mb-4">
+          <div className="mx-auto w-16 h-16 bg-red-100 rounded-full flex items-center justify-center">
+            <span className="text-3xl">⚠️</span>
+          </div>
+        </div>
+        
+        <h2 className="text-2xl font-bold mb-2 text-gray-900">
+          {t('confirmCancellation')}
+        </h2>
+        
+        <p className="text-gray-600 mb-6">
+          {t('confirmCancelRequest')}
+        </p>
+
+        <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6 text-left">
+          <p className="text-sm text-amber-900">
+            {t('cancelWarning') || 'This action cannot be undone. The promotion quantity will be restored.'}
+          </p>
+        </div>
+
+        <div className="flex gap-3">
+          <button
+            onClick={() => {
+              setShowCancelConfirm(false);
+              setCodeToCancel(null);
+            }}
+            className="flex-1 px-4 py-3 border-2 border-gray-300 text-gray-700 font-semibold rounded-lg hover:bg-gray-50"
+          >
+            {t('no')}
+          </button>
+          <button
+            onClick={confirmCancel}
+            className="flex-1 px-4 py-3 bg-gradient-to-r from-red-500 to-pink-500 text-white font-semibold rounded-lg hover:from-red-600 hover:to-pink-600"
+          >
+            {t('yesCancel')}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+)}
+
+{/* Cancel Success Popup */}
+{showCancelSuccess && (
+  <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black bg-opacity-50">
+    <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 md:p-8">
+      <div className="text-center">
+        <div className="mb-4">
+          <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
+            <span className="text-3xl">✓</span>
+          </div>
+        </div>
+        
+        <h2 className="text-2xl font-bold mb-2 text-gray-900">
+          {t('requestCancelled')}
+        </h2>
+        
+        <p className="text-gray-600 mb-6">
+          {t('requestCancelledSuccessfully')}
+        </p>
+        <button
+          onClick={() => setShowCancelSuccess(false)}
+          className="w-full px-4 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white font-semibold rounded-lg hover:from-purple-600 hover:to-pink-600"
+        >
+          {t('gotIt')}
+        </button>
+      </div>
+    </div>
+  </div>
+)}
     </Layout>
   );
 };

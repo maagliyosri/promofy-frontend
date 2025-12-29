@@ -19,7 +19,7 @@ interface StoreData {
   address: string;
   latitude: number;
   longitude: number;
-  category: 'RESTAURANT' | 'CAFE' | 'CLOTHING'  | 'SUPERMARKET'  | 'GYM'  |  'SERVICES'  | 'FURNITURE' | 'BEAUTY';
+  category: 'RESTAURANTS_CAFES' | 'FASHION_CLOTHING' | 'SUPERMARKETS'  | 'BEAUTY_CARE'  | 'SPORT_FITNESS'  |  'HOME_DECOR'  | 'ENTERTAINMENT' | 'SERVICES';
   status: 'ACTIVE' | 'INACTIVE' | 'PENDING';
   openingTime?: string;
   closingTime?: string;
@@ -83,27 +83,27 @@ const mockPromotions: PromotionData[] = [
 // Create custom icons for each category
 const createCustomIcon = (category: string) => {
   const iconColors = {
-    RESTAURANT: '#ef4444',
-    CAFE: '#f59e0b',
-    CLOTHING: '#8b5cf6',
-    SUPERMARKET: '#10b981',
-    GYM: '#f97316',
+    RESTAURANTS_CAFES: '#ef4444',
+    FASHION_CLOTHING: '#8b5cf6',
+    SUPERMARKETS: '#10b981',
+    SPORT_FITNESS: '#f97316',
     SERVICES: '#06b6d4',
-    FURNITURE: '#84cc16',
-    BEAUTY: '#ec4899'
+    HOME_DECOR: '#84cc16',
+    BEAUTY_CARE: '#ec4899',
+    ENTERTAINMENT: '#4406d4ff'
   };
 
   const color = iconColors[category as keyof typeof iconColors] || '#6b7280';
   
   const iconEmojis = {
-    RESTAURANT: '🍽️',
-    CAFE: '☕',
-    CLOTHING: '👕',
-    SUPERMARKET: '🛒',
-    GYM: '💪',
+    RESTAURANTS_CAFES: '🍽️',
+    FASHION_CLOTHING: '👕',
+    SUPERMARKETS: '🛒',
+    SPORT_FITNESS: '💪',
     SERVICES: '🔧',
-    FURNITURE: '🛋️',
-    BEAUTY: '💄'
+    HOME_DECOR: '🛋️',
+    BEAUTY_CARE: '💄',
+    ENTERTAINMENT: '🎮'
   };
   
   const emoji = iconEmojis[category as keyof typeof iconEmojis] || '🏪';
@@ -432,7 +432,9 @@ const [priceFilterEnabled, setPriceFilterEnabled] = useState(false);
 const [showListView, setShowListView] = useState(false);
 const [addressFilter, setAddressFilter] = useState('');
 const [visiblePromotionsCount, setVisiblePromotionsCount] = useState(10);
-
+const [showCodePopup, setShowCodePopup] = useState(false);
+const [generatedCode, setGeneratedCode] = useState('');
+const [selectedPromotion, setSelectedPromotion] = useState<PromotionData | null>(null);
 
   useEffect(() => {
   if (latitude && longitude) {
@@ -679,7 +681,7 @@ const handleRequestNow = async (promotion: PromotionData) => {
   try {
     const token = localStorage.getItem('token');
     if (!token) {
-      alert('Please login to request promotions');
+      alert(t('pleaseLoginToRequestPromotions'));
       return;
     }
 
@@ -707,13 +709,15 @@ const handleRequestNow = async (promotion: PromotionData) => {
         : p
     ));
 
-    alert(`Promotion Code: ${code}\nShow this code to the merchant`);
+    // Show popup instead of alert
+    setGeneratedCode(code.toString());
+    setSelectedPromotion(promotion);
+    setShowCodePopup(true);
   } catch (error: any) {
     console.error('Error creating promotion request:', error);
-    alert(error.response?.data?.message || 'Failed to request promotion');
+    alert(error.response?.data?.message || t('failedToRequestPromotion'));
   }
 };
-
 
   if (loading) {
     return (
@@ -913,36 +917,35 @@ const handleRequestNow = async (promotion: PromotionData) => {
             <span>{t('all')}</span>
           </button>
           
-          <button onClick={() => setSelectedCategory('RESTAURANT')} className={`flex items-center justify-center space-x-1 px-2 py-1.5 rounded-lg border-2 transition-all text-xs ${selectedCategory === 'RESTAURANT' ? 'bg-red-100 border-red-500 text-red-800 font-medium' : 'bg-white border-gray-200 text-gray-700 hover:border-gray-300'}`}>
-            <span>🍽️</span><span>{t('restaurant')}</span>
+          <button onClick={() => setSelectedCategory('RESTAURANTS_CAFES')} className={`flex items-center justify-center space-x-1 px-2 py-1.5 rounded-lg border-2 transition-all text-xs ${selectedCategory === 'RESTAURANT' ? 'bg-red-100 border-red-500 text-red-800 font-medium' : 'bg-white border-gray-200 text-gray-700 hover:border-gray-300'}`}>
+            <span>🍽️</span><span>{t('restaurantscafes')}</span>
           </button>
 
-          <button onClick={() => setSelectedCategory('CAFE')} className={`flex items-center justify-center space-x-1 px-2 py-1.5 rounded-lg border-2 transition-all text-xs ${selectedCategory === 'CAFE' ? 'bg-amber-100 border-amber-500 text-amber-800 font-medium' : 'bg-white border-gray-200 text-gray-700 hover:border-gray-300'}`}>
-            <span>☕</span><span>{t('cafe')}</span>
+          <button onClick={() => setSelectedCategory('FASHION_CLOTHING')} className={`flex items-center justify-center space-x-1 px-2 py-1.5 rounded-lg border-2 transition-all text-xs ${selectedCategory === 'FASHION_CLOTHING' ? 'bg-purple-100 border-purple-500 text-purple-800 font-medium' : 'bg-white border-gray-200 text-gray-700 hover:border-gray-300'}`}>
+            <span>👕</span><span>{t('fashionClothing')}</span>
           </button>
 
-          <button onClick={() => setSelectedCategory('CLOTHING')} className={`flex items-center justify-center space-x-1 px-2 py-1.5 rounded-lg border-2 transition-all text-xs ${selectedCategory === 'CLOTHING' ? 'bg-purple-100 border-purple-500 text-purple-800 font-medium' : 'bg-white border-gray-200 text-gray-700 hover:border-gray-300'}`}>
-            <span>👕</span><span>{t('clothing')}</span>
-          </button>
-
-          <button onClick={() => setSelectedCategory('SUPERMARKET')} className={`flex items-center justify-center space-x-1 px-2 py-1.5 rounded-lg border-2 transition-all text-xs ${selectedCategory === 'SUPERMARKET' ? 'bg-green-100 border-green-500 text-green-800 font-medium' : 'bg-white border-gray-200 text-gray-700 hover:border-gray-300'}`}>
+          <button onClick={() => setSelectedCategory('SUPERMARKETS')} className={`flex items-center justify-center space-x-1 px-2 py-1.5 rounded-lg border-2 transition-all text-xs ${selectedCategory === 'SUPERMARKET' ? 'bg-green-100 border-green-500 text-green-800 font-medium' : 'bg-white border-gray-200 text-gray-700 hover:border-gray-300'}`}>
             <span>🛒</span><span>{t('supermarket')}</span>
           </button>
 
-          <button onClick={() => setSelectedCategory('GYM')} className={`flex items-center justify-center space-x-1 px-2 py-1.5 rounded-lg border-2 transition-all text-xs ${selectedCategory === 'GYM' ? 'bg-orange-100 border-orange-500 text-orange-800 font-medium' : 'bg-white border-gray-200 text-gray-700 hover:border-gray-300'}`}>
-            <span>💪</span><span>{t('gym')}</span>
+          <button onClick={() => setSelectedCategory('SPORT_FITNESS')} className={`flex items-center justify-center space-x-1 px-2 py-1.5 rounded-lg border-2 transition-all text-xs ${selectedCategory === 'GYM' ? 'bg-orange-100 border-orange-500 text-orange-800 font-medium' : 'bg-white border-gray-200 text-gray-700 hover:border-gray-300'}`}>
+            <span>💪</span><span>{t('sportFitness')}</span>
           </button>
 
           <button onClick={() => setSelectedCategory('SERVICES')} className={`flex items-center justify-center space-x-1 px-2 py-1.5 rounded-lg border-2 transition-all text-xs ${selectedCategory === 'SERVICES' ? 'bg-cyan-100 border-cyan-500 text-cyan-800 font-medium' : 'bg-white border-gray-200 text-gray-700 hover:border-gray-300'}`}>
             <span>🔧</span><span>{t('services')}</span>
           </button>
 
-          <button onClick={() => setSelectedCategory('FURNITURE')} className={`flex items-center justify-center space-x-1 px-2 py-1.5 rounded-lg border-2 transition-all text-xs ${selectedCategory === 'FURNITURE' ? 'bg-lime-100 border-lime-500 text-lime-800 font-medium' : 'bg-white border-gray-200 text-gray-700 hover:border-gray-300'}`}>
-            <span>🛋️</span><span>{t('furniture')}</span>
+          <button onClick={() => setSelectedCategory('HOME_DECOR')} className={`flex items-center justify-center space-x-1 px-2 py-1.5 rounded-lg border-2 transition-all text-xs ${selectedCategory === 'FURNITURE' ? 'bg-lime-100 border-lime-500 text-lime-800 font-medium' : 'bg-white border-gray-200 text-gray-700 hover:border-gray-300'}`}>
+            <span>🛋️</span><span>{t('homeDecor')}</span>
           </button>
 
-          <button onClick={() => setSelectedCategory('BEAUTY')} className={`flex items-center justify-center space-x-1 px-2 py-1.5 rounded-lg border-2 transition-all text-xs ${selectedCategory === 'BEAUTY' ? 'bg-pink-100 border-pink-500 text-pink-800 font-medium' : 'bg-white border-gray-200 text-gray-700 hover:border-gray-300'}`}>
-            <span>💄</span><span>{t('beauty')}</span>
+          <button onClick={() => setSelectedCategory('BEAUTY_CARE')} className={`flex items-center justify-center space-x-1 px-2 py-1.5 rounded-lg border-2 transition-all text-xs ${selectedCategory === 'BEAUTY_CARE' ? 'bg-pink-100 border-pink-500 text-pink-800 font-medium' : 'bg-white border-gray-200 text-gray-700 hover:border-gray-300'}`}>
+            <span>💄</span><span>{t('beautyCare')}</span>
+          </button>
+           <button onClick={() => setSelectedCategory('ENTERTAINMENT')} className={`flex items-center justify-center space-x-1 px-2 py-1.5 rounded-lg border-2 transition-all text-xs ${selectedCategory === 'ENTERTAINMENT' ? 'bg-pink-100 border-pink-500 text-pink-800 font-medium' : 'bg-white border-gray-200 text-gray-700 hover:border-gray-300'}`}>
+            <span>🎮</span><span>{t('entertainment')}</span>
           </button>
         </div>
       </div>
@@ -1215,7 +1218,7 @@ const handleRequestNow = async (promotion: PromotionData) => {
                         onClick={() => {
                           setShowListView(false);
                           if (mapRef.current) {
-                            mapRef.current.flyTo([promo.store.latitude, promo.store.longitude], 16, {
+                            mapRef.current.flyTo([promo.store.latitude, promo.store.longitude], 13, {
                               duration: 1.5
                             });
                           }
@@ -1346,13 +1349,63 @@ const handleRequestNow = async (promotion: PromotionData) => {
             
           </div>
         ))}
+
       </div>
     </div>
   </div>
 )}
+
     </div>
         </div>
         </div>
+        {showCodePopup && (
+  <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black bg-opacity-50">
+    <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 md:p-8">
+      <div className="text-center">
+        <div className="mb-4">
+          <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
+            <span className="text-3xl">✓</span>
+          </div>
+        </div>
+        
+        <h2 className="text-2xl font-bold mb-2 text-gray-900">
+          {t('success')}!
+        </h2>
+        
+        <p className="text-gray-600 mb-6">
+          {t('promotionCodeGenerated')}
+        </p>
+
+        <div className="bg-gradient-to-br from-purple-50 to-pink-50 border-2 border-purple-200 rounded-xl p-6 mb-6">
+          <p className="text-xs text-gray-600 mb-2">{t('yourCode')}</p>
+          <p className="text-4xl font-bold font-mono text-purple-600 mb-4">
+            {generatedCode}
+          </p>
+          <button
+            onClick={() => navigator.clipboard.writeText(generatedCode)}
+            className="text-sm text-purple-600 hover:text-purple-700 font-medium"
+          >
+          </button>
+        </div>
+
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6 text-left">
+          <p className="text-sm text-blue-900">
+            <strong>{t('howToRedeem')}:</strong> {t('showCodeToMerchant')}
+          </p>
+        </div>
+
+        <div className="flex gap-3">
+          <button
+            onClick={() => setShowCodePopup(false)}
+            className="flex-1 px-4 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white font-semibold rounded-lg hover:from-purple-600 hover:to-pink-600"
+          >
+            {t('gotIt')}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+)}
     </Layout>
   );
 };

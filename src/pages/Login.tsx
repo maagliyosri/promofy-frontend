@@ -20,7 +20,7 @@ const Login: React.FC = () => {
 
     const success = await login(email, password);
     if (success) {
-      navigate('/dashboard');
+      navigate('/accueil');
     } else {
       setError(t('invalidCredentials'));
     }
@@ -85,6 +85,16 @@ const Login: React.FC = () => {
             </div>
           </div>
 
+          {/* Forgot Password Link - Centered */}
+          <div className="flex items-center justify-center py-2">
+            <Link 
+              to="/forgot-password" 
+              className="text-sm text-purple-600 hover:text-purple-700 hover:underline font-medium transition-all duration-200"
+            >
+              {t('forgotPassword') || 'Forgot Password?'}
+            </Link>
+          </div>
+      
           <button
             type="submit"
             disabled={loading}

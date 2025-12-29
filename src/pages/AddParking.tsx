@@ -20,7 +20,7 @@ interface CreateStoreRequest {
   address: string;
   latitude: number;
   longitude: number;
-  category: 'RESTAURANT' | 'CAFE' | 'CLOTHING'  | 'SUPERMARKET'  | 'GYM'  |  'SERVICES'  | 'FURNITURE' | 'BEAUTY';
+  category: 'RESTAURANTS_CAFES' | 'FASHION_CLOTHING' | 'SUPERMARKETS'  | 'BEAUTY_CARE'  | 'SPORT_FITNESS'  |  'HOME_DECOR'  | 'ENTERTAINMENT' | 'SERVICES';
   openingTime?: string;
   closingTime?: string;
   is24Hours?: boolean;
@@ -50,7 +50,7 @@ const AddStoreForm: React.FC = () => {
     description: '',
     latitude: 36.8065,
     longitude: 10.1815,
-    category: 'RESTAURANT',
+    category: 'RESTAURANTS_CAFES',
     openingTime: '08:00',
     closingTime: '20:00',
     is24Hours: false,
@@ -140,7 +140,7 @@ const AddStoreForm: React.FC = () => {
           description: '',
           latitude: 36.8065,
           longitude: 10.1815,
-          category: 'RESTAURANT',
+          category: 'RESTAURANTS_CAFES',
           openingTime: '08:00',
           closingTime: '20:00',
           is24Hours: false,
@@ -232,14 +232,14 @@ const AddStoreForm: React.FC = () => {
                         onChange={handleChange}
                         className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
                       >
-                        <option value="RESTAURANT">{t('restaurant')}</option>
-                        <option value="CAFE">{t('cafe')}</option>
-                        <option value="CLOTHING">{t('clothing')}</option>
-                        <option value="SUPERMARKET">{t('supermarket')}</option>
-                        <option value="GYM">{t('gym')}</option>
+                        <option value="RESTAURANTS_CAFES">{t('restaurantscafes')}</option>
+                        <option value="FASHION_CLOTHING">{t('fashionClothing')}</option>
+                        <option value="SUPERMARKETS">{t('supermarkets')}</option>
+                        <option value="BEAUTY_CARE">{t('beautyCare')}</option>
+                        <option value="SPORT_FITNESS">{t('sportFitness')}</option>
+                        <option value="HOME_DECOR">{t('homeDecor')}</option>
+                        <option value="ENTERTAINMENT">{t('entertainment')}</option>
                         <option value="SERVICES">{t('services')}</option>
-                        <option value="FURNITURE">{t('furniture')}</option>
-                        <option value="BEAUTY">{t('beauty')}</option>
                       </select>
                     </div>
 

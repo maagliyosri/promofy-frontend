@@ -336,7 +336,6 @@ const AdminPromotionRequests: React.FC = () => {
                     <TableHead>{t('requestCode')}</TableHead>
                     <TableHead>{t('customer')}</TableHead>
                     <TableHead>{t('promotion')}</TableHead>
-                    <TableHead>{t('store')}</TableHead>
                     <TableHead>{t('discount')}</TableHead>
                     {/* Only show if any store supports delivery */}
                   {stores.some(s => s.isSupportDelivery) && (
@@ -388,13 +387,6 @@ const AdminPromotionRequests: React.FC = () => {
                       </TableCell>
 
                       <TableCell>
-                        <div className="flex items-center gap-2">
-                          <Store className="h-4 w-4 text-gray-400" />
-                          <span className="text-sm font-medium">{request.storeName}</span>
-                        </div>
-                      </TableCell>
-
-                      <TableCell>
                         <Badge className="bg-red-100 text-red-800 font-bold">
                           -{request.promotionDiscountPercentage}%
                         </Badge>
@@ -433,7 +425,7 @@ const AdminPromotionRequests: React.FC = () => {
 
                       <TableCell>
                         <Badge className={`${getStatusColor(request.status)} border`}>
-                          {request.status}
+                          {t(request.status.toLowerCase())}
                         </Badge>
                       </TableCell>
 
@@ -502,7 +494,7 @@ const AdminPromotionRequests: React.FC = () => {
                   {selectedRequest.requestCode}
                 </p>
                 <Badge className={`${getStatusColor(selectedRequest.status)} border mt-4`}>
-                  {selectedRequest.status}
+                  {t(selectedRequest.status.toLowerCase())}
                 </Badge>
               </div>
 

@@ -118,10 +118,7 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
             )}
           </div>
 
-          {/* Notifications */}
-          <button className="relative p-1.5 md:p-2 hover:bg-gray-100 rounded-lg transition-colors">
-            <NotificationBell />
-          </button>
+       
 
           {/* User Profile & Logout */}
           <div className="flex items-center space-x-1 md:space-x-3">

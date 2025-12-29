@@ -13,6 +13,11 @@ import './i18n/i18n';
 import OwnerStores from "./pages/OwnerStores";
 import RegisterOwner from "./pages/registerOwner";
 import AdminPromotionRequests from "./pages/AdminPromotionRequests";
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
+import ForBusiness from './pages/ForBusiness';
+
+
 
 // Pages
 import Login from "./pages/Login";
@@ -31,7 +36,7 @@ import AdminSettings from "./pages/AdminSettings";
 import UserHome from "./pages/UserHome";
 import UserProfile from "./pages/profile";
 import LandingPage from "./pages/LandingPage";
-
+import OwnerCreatedShops from "./pages/OwnerCreatedShops";
 const queryClient = new QueryClient();
 
 const AppRoutes = () => {
@@ -55,12 +60,12 @@ const AppRoutes = () => {
           <Map />
         </ProtectedRoute>
       } />
-      <Route path="/Userhome" element={
+      <Route path="/accueil" element={
         <ProtectedRoute>
           <UserHome />
         </ProtectedRoute>
       } />
-      <Route path="/userprofile" element={
+      <Route path="/profile" element={
         <ProtectedRoute>
           <UserProfile />
         </ProtectedRoute>
@@ -72,7 +77,7 @@ const AppRoutes = () => {
       } />
       <Route path="/activate-account" element={<ActivateAccount />} />
 
-      <Route path="/MyPromotions" element={
+      <Route path="/promotions" element={
         <ProtectedRoute>
           <Report />
         </ProtectedRoute>
@@ -96,7 +101,7 @@ const AppRoutes = () => {
 
       <Route path="/owner/parkings" element={
         <ProtectedRoute allowedRoles={['OWNER', 'ADMIN']}>
-          <Dashboard />
+          <OwnerCreatedShops />
         </ProtectedRoute>
       } />
       
@@ -113,7 +118,7 @@ const AppRoutes = () => {
         </ProtectedRoute>
       } />
       
-      <Route path="/admin/parkings" element={
+      <Route path="/magasin" element={
         <ProtectedRoute allowedRoles={['ADMIN', 'OWNER']}>
           <AllParkings />
         </ProtectedRoute>
@@ -142,6 +147,10 @@ const AppRoutes = () => {
       } />
 
       <Route path="*" element={<NotFound />} />
+<Route path="/forgot-password" element={<ForgotPassword />} />
+<Route path="/reset-password" element={<ResetPassword />} />
+<Route path="/for-business" element={<ForBusiness />} />
+
     </Routes>
   );
 };

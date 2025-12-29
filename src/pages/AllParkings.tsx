@@ -192,17 +192,30 @@ const handleUpdateStore = async () => {
     }
   };
 
-  const handleAddPromotion = (store: StoreData) => {
-    setSelectedStore(store);
-    setPromotionData({
-      storeId: store.id,
-      isLimited: false,
-      isDefault: false,
-      startTime: new Date().toISOString().slice(0, 16),
-      endTime: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 16)
-    });
-    setIsPromotionFormOpen(true);
-  };
+const handleAddPromotion = (store: StoreData) => {
+  setSelectedStore(store);
+  
+  // Get current date in local timezone
+  const now = new Date();
+  const localStartTime = new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 16);
+  
+  // Get tomorrow's date in local timezone
+  const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+  const localEndTime = new Date(tomorrow.getTime() - tomorrow.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 16);
+  
+  setPromotionData({
+    storeId: store.id,
+    isLimited: false,
+    isDefault: false,
+    startTime: localStartTime,
+    endTime: localEndTime
+  });
+  setIsPromotionFormOpen(true);
+};
 
   const handleCreatePromotion = async () => {
     try {
@@ -749,7 +762,7 @@ const handleUpdateStore = async () => {
                           onClick={() => setDiscountType('newPrice')}
                           className="flex-1"
                         >
-                          <DollarSign className="h-4 w-4 mr-1" />
+                          <Tag className="h-4 w-4 mr-1" />
                           {t('newPrice')}
                         </Button>
                       </div>

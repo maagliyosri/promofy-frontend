@@ -592,7 +592,7 @@ const uniqueStores = Array.from(
 
                     <TableCell>
                       <Badge className={getStatusColor(promo.status)}>
-                        {promo.status}
+                        {t(promo.status.toLowerCase())}
                       </Badge>
                     </TableCell>
 
@@ -748,7 +748,7 @@ const uniqueStores = Array.from(
               <div className="flex items-center justify-between pt-4 border-t border-gray-200 text-sm text-gray-500">
                 <span>{t('createdAt')}: {new Date(selectedPromotion.createdAt).toLocaleDateString()}</span>
                 <Badge className={getStatusColor(selectedPromotion.status)}>
-                  {selectedPromotion.status}
+                  {t(selectedPromotion.status.toLowerCase())}
                 </Badge>
               </div>
             </div>

@@ -59,37 +59,36 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
 
  const getUserMenuItems = (): MenuItem[] => {
     const baseItems: MenuItem[] = [
-      { icon: Users, label: t('Home'), path: '/Userhome' },
+      { icon: Users, label: t('Home'), path: '/accueil' },
       { icon: MapPin, label: t('findDeals'), path: '/map' },
       { icon: Calendar, label: t('myDeals'), path: '/reservations' },
-      { icon: Users, label: t('profile'), path: '/userprofile' },
+      { icon: Users, label: t('profile'), path: '/profile' },
     ];
    
     if (user?.role === 'OWNER') {
       return [
-        ...baseItems,
         { icon: PlusCircle, label: 'Add shop', path: '/owner/add-parking' },
         { icon: LayoutDashboard, label: t('Dashboard'), path: '/dashboard' },
-        { icon: Building, label: t('myStore'), path: '/admin/parkings' },
+        { icon: Building, label: t('myStore'), path: '/magasin' },
         { icon: Building, label: 'My shops', path: '/owner/parkings' },
-        { icon: AlertTriangle, label: 'myPromotions', path: '/MyPromotions' },
+        { icon: AlertTriangle, label: 'myPromotions', path: '/promotions' },
         { icon: BarChart3, label: 'All Stores', path: '/owner/allstores' },
         { icon: Users, label: 'Manage Users', path: '/admin/users' },
+          ...baseItems,
       ];
     }
 
     if (user?.role === 'ADMIN') {
       return [
-        ...baseItems,
-        // Always show Add Store 
-    canCreateStore
+        { icon: LayoutDashboard, label: t('Dashboard'), path: '/dashboard' },
+    
+        { icon: Building, label: t('myStore'), path: '/magasin' },
+        { icon: Tag, label: t('myPromotions'), path: '/promotions' },
+        { icon: Tag, label: t('promotionRequests'), path: '/admin/promotions-requests' },
+        canCreateStore
       ? { icon: PlusCircle, label: t('addStore'), path: '/owner/add-parking' }
       : { icon: PlusCircle, label: t('addStore'), path: '#', disabled: true },
-        { icon: Building, label: t('myStore'), path: '/admin/parkings' },
-        
-        { icon: Tag, label: t('myPromotions'), path: '/MyPromotions' },
-        { icon: Tag, label: t('promotionRequests'), path: '/admin/promotions-requests' },
-        { icon: LayoutDashboard, label: t('Dashboard'), path: '/dashboard' },
+        ...baseItems,
       ];
     }
 
